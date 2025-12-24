@@ -1,1 +1,87 @@
 @import "tailwindcss";
+
+@import url("https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,200..900;1,200..900&family=Lora:ital,wght@0,400..700;1,400..700&display=swap");
+
+:root {
+    /* Fonts */
+    --ice-font-sans: "Source Sans 3", sans-serif;
+    --ice-font-serif: "Lora", serif;
+
+    /* Iceberg Dark (semantic) */
+    --ice-bg: #161821;
+    --ice-fg: #d2d4de;
+
+    /* canvas */
+    --ice-surface-1: #161821;
+    /* muted surface (bright black) */
+    --ice-surface-2: #6b7089;
+
+    --ice-muted: #6b7089;
+    --ice-border: #6b7089;
+
+    /* blue */
+    --ice-primary: #84a0c6;
+    /* magenta */
+    --ice-accent: #a093c7;
+    /* cyan */
+    --ice-info: #89b8c2;
+    /* green */
+    --ice-success: #b4be82;
+    /* yellow */
+    --ice-warning: #e2a478;
+    /* red */
+    --ice-danger: #e27878;
+
+    /* primary text */
+    --ice-text-1: #d2d4de;
+    /* secondary text */
+    --ice-text-2: #c6c8d1;
+}
+
+
+:root[data-theme="light"] {
+    /* Iceberg Light (semantic) */
+    --ice-bg: #e8e9ec;
+    --ice-fg: #33374c;
+
+    --ice-surface-1: #e8e9ec;
+    --ice-surface-2: #dcdfe7;
+
+    --ice-muted: #8389a3;
+    --ice-border: #8389a3;
+
+    --ice-primary: #2d539e;
+    --ice-accent: #7759b4;
+    --ice-info: #3f83a6;
+    --ice-success: #668e3d;
+    --ice-warning: #c57339;
+    --ice-danger: #cc517a;
+
+    --ice-text-1: #33374c;
+    --ice-text-2: #262a3f;
+}
+
+
+@theme inline {
+    --font-sans: var(--ice-font-sans);
+    --font-serif: var(--ice-font-serif);
+
+    --color-bg: var(--ice-bg);
+    --color-fg: var(--ice-fg);
+
+    --color-surface-1: var(--ice-surface-1);
+    --color-surface-2: var(--ice-surface-2);
+
+    --color-muted: var(--ice-muted);
+    --color-border: var(--ice-border);
+
+    --color-primary: var(--ice-primary);
+    --color-accent: var(--ice-accent);
+    --color-info: var(--ice-info);
+    --color-success: var(--ice-success);
+    --color-warning: var(--ice-warning);
+    --color-danger: var(--ice-danger);
+
+    --color-text-1: var(--ice-text-1);
+    --color-text-2: var(--ice-text-2);
+}

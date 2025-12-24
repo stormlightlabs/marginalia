@@ -1,22 +1,71 @@
 import { describe, expect, it } from "vitest";
 import type { Document } from "../../src/domain";
 import { createNote } from "../../src/markdown";
-import { createInitialState, deserializeState, serializeState } from "../../src/store/state";
+import {
+  createAppStore,
+  createInitialState,
+  createStoreFromSerialized,
+  deserializeState,
+  serializeState,
+  serializeStore,
+} from "../../src/store/state";
+
+const expectEmptyState = (state: ReturnType<typeof createInitialState>) => {
+  expect(state.library.documents.size).toBe(0);
+  expect(state.viewer.currentDocId).toBe(null);
+  expect(state.viewer.currentPage).toBe(0);
+  expect(state.viewer.zoom).toBe(1.0);
+  expect(state.viewer.rotation).toBe(0);
+  expect(state.viewer.sidebarOpen).toBe(true);
+  expect(state.annotations.annotations.size).toBe(0);
+  expect(state.notes.notes.size).toBe(0);
+  expect(state.jobs.jobs.size).toBe(0);
+};
 
 describe("state", () => {
   describe("createInitialState", () => {
     it("should create valid initial state", () => {
       const state = createInitialState();
 
-      expect(state.library.documents.size).toBe(0);
-      expect(state.viewer.currentDocId).toBe(null);
-      expect(state.viewer.currentPage).toBe(0);
-      expect(state.viewer.zoom).toBe(1.0);
-      expect(state.viewer.rotation).toBe(0);
-      expect(state.viewer.sidebarOpen).toBe(true);
-      expect(state.annotations.annotations.size).toBe(0);
-      expect(state.notes.notes.size).toBe(0);
-      expect(state.jobs.jobs.size).toBe(0);
+      expectEmptyState(state);
+    });
+  });
+
+  describe("createAppStore", () => {
+    it("should provide a zustand store seeded with initial state", () => {
+      const store = createAppStore();
+      expectEmptyState(store.getState());
+
+      store.setState((prev) => ({ viewer: { ...prev.viewer, currentDocId: "doc-99", currentPage: 3 } }));
+
+      expect(store.getState().viewer.currentDocId).toBe("doc-99");
+      expect(store.getState().viewer.currentPage).toBe(3);
+    });
+
+    it("should hydrate from serialized state", () => {
+      const store = createAppStore();
+      const doc: Document = {
+        id: "doc-1",
+        kind: "pdf",
+        source: { type: "url", url: "https://example.com/doc.pdf" },
+        metadata: {
+          title: "Test Document",
+          authors: ["Author 1"],
+          lastOpenedAt: new Date().toISOString(),
+          pageCount: 10,
+        },
+      };
+
+      store.setState((prev) => {
+        const documents = new Map(prev.library.documents);
+        documents.set(doc.id, doc);
+        return { library: { ...prev.library, documents } };
+      });
+
+      const serialized = serializeStore(store);
+      const hydrated = createStoreFromSerialized(serialized);
+
+      expect(hydrated.getState()).toEqual(store.getState());
     });
   });
 

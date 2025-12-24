@@ -1,3 +1,4 @@
+import { createStore, type StoreApi } from "zustand/vanilla";
 import type { Annotation, DocId, Document } from "../domain";
 import type { Note, NoteId } from "../markdown";
 
@@ -115,6 +116,11 @@ export interface AppState {
 }
 
 /**
+ * Zustand store that holds the application state
+ */
+export type AppStore = StoreApi<AppState>;
+
+/**
  * Creates initial empty state
  */
 export function createInitialState(): AppState {
@@ -125,6 +131,14 @@ export function createInitialState(): AppState {
     notes: { notes: new Map(), byDocument: new Map(), byTag: new Map() },
     jobs: { jobs: new Map(), activeJobIds: new Set() },
   };
+}
+
+/**
+ * Creates a standalone zustand store for the application state. The returned store can
+ * be used in non-React environments (CLI/tests) and in the UI layer.
+ */
+export function createAppStore(initialState: AppState = createInitialState()): AppStore {
+  return createStore<AppState>(() => initialState);
 }
 
 /**
@@ -193,4 +207,18 @@ export function deserializeState(serialized: SerializableState): AppState {
     },
     jobs: { jobs: new Map(serialized.jobs.jobs), activeJobIds: new Set(serialized.jobs.activeJobIds) },
   };
+}
+
+/**
+ * Serializes a zustand store by reading its current snapshot.
+ */
+export function serializeStore(store: AppStore): SerializableState {
+  return serializeState(store.getState());
+}
+
+/**
+ * Hydrates a new zustand store from serialized state.
+ */
+export function createStoreFromSerialized(serialized: SerializableState): AppStore {
+  return createAppStore(deserializeState(serialized));
 }

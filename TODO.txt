@@ -87,7 +87,7 @@ Notes:
 - Use PDF.js PageViewport conversions for point/rect mapping.
 - Treat text layer APIs as moving: recent pdfjs-dist versions warn about
   deprecated `renderTextLayer` in favor of `TextLayer`.
-- Performance rule-of-thumb: don’t render “all the pages” at once; virtualize.
+- Performance rule-of-thumb: don’t render "all the pages" at once; virtualize.
 
 Packages:
 
@@ -112,17 +112,17 @@ Tasks:
     - Cache + disposal policy for page resources (avoid leaks on long sessions)
 [ ] Layered page view (UI)
     - Canvas layer (raster render)
-    - Text layer (selection + search highlighting)
+    - Text layer (selection + search highlighting):
+      See https://github.com/mozilla/pdf.js/issues/18206
     - Annotation layer (PDF-native links/forms)
-      (Text layer API changes noted above).
 [ ] Navigation + controls (UI)
     - Toolbar: page nav, zoom in/out, fit-width/fit-page, rotate
-    - Thumbnail strip or sidebar (optional but recommended early)
+    - Thumbnail strip or sidebar
     - "Go to page" command surface (cmd-k style later)
 
 UI Deliverables (explicit):
 
-- apps/web/src/ui/reader/pdf/
+- apps/web/src/ui/pdf/
   - PdfViewer.tsx              (top-level viewer container)
   - PdfPageList.tsx            (virtualized list)
   - PdfPageView.tsx            (one page; hosts layers)
@@ -155,6 +155,60 @@ Tests
 - UI Tests:
   - zoom/rotate doesn’t drift: click point -> store PDF coords -> rerender -> overlay lands same spot
   - virtualization sanity: scrolling 200+ pages doesn’t spike memory / doesn’t render all pages
+
+--------------------------------------------------------------------------------
+
+[ ] Extend DocumentSource union
+- UrlSource { url: string }
+- BytesSource { bytes: Uint8Array; name?: string; mime?: string }
+- WebHandleSource { handleId: string }   (opaque ID; adapter resolves to File)
+- TauriPathSource { path: string }       (opaque path string)
+- RecentRef { docId: string }            (library index reference)
+
+Tests:
+- serialization/deserialization of DocumentSource (JSON round-trip)
+- invariants: exactly one source kind; required fields present
+
+- StoragePort + LibraryPort (ports in core, impls in adapters)
+  - [ ] Define StoragePort (read/write/list) and LibraryPort (upsert metadata, recent list)
+- StoragePort.readBytes(ref) -> Uint8Array
+- StoragePort.writeBytes(ref, bytes) -> void
+- LibraryPort.addRecent(docId, sourceMeta) -> void
+- LibraryPort.listRecent() -> RecentEntry[]
+
+Deliverables:
+- packages/core/domain/ports.ts
+
+Tests:
+- contract tests with in-memory fake adapter
+
+--------------------------------------------------------------------------------
+
+[ ] "Open PDF…" entry point (Library UI)
+  - Prefer File System Access API when available: showOpenFilePicker()
+  - Fallback: <input type="file" accept="application/pdf"> (works everywhere)
+[ ] Drag-and-drop open (drop zone on reader + library)
+[ ] Recent documents list (docId + title + lastOpenedAt)
+[ ] "Import to library" option:
+  - For handles: copy bytes into OPFS-backed library store
+
+UI Deliverables:
+
+- apps/web/src/features/library/OpenPdfButton.tsx
+- apps/web/src/features/library/RecentList.tsx
+- apps/web/src/features/library/DropTarget.tsx
+
+Adapter Deliverables:
+
+- packages/adapters/storage/web.ts
+  - open-file-picker.ts        (wrap showOpenFilePicker + getFile)
+  - opfs-store.ts              (OPFS-backed blob store)
+  - idb-index.ts               (docId -> metadata index)
+
+Tests:
+
+- UI: open via input fallback (Playwright)
+- Adapter: readBytes(handle)->bytes for known fixture file
 
 ================================================================================
 Milestone D: PDF Annotations MVP - Highlight + Area Notes + Export         *M-D*
@@ -228,7 +282,7 @@ Tests:
 - Storage contract tests shared across adapters
 
 ================================================================================
-Milestone G: Graph View (xyflow/React Flow)                                *M-G*
+Milestone G: Graph View (xyflow/React Flow)                                *M-G*`
 ================================================================================
 
 Goal:
@@ -323,7 +377,7 @@ Parity targets:
 
 Tasks:
 [ ] OCR pipeline producing a searchable text layer + index
-[ ] UI: per-page progress + correction (optional)
+[ ] UI: per-page progress + correction
 [ ] Anchor mapping from OCR text hits -> page coords
 
 Tests:
@@ -358,7 +412,7 @@ Parity targets:
 Tasks:
 [ ] Signature asset (drawn/typed/uploaded)
 [ ] Place/scale/duplicate signature + date stamps
-[ ] Optional: saved signatures per workspace
+[ ] Saved signatures per workspace
 
 Tests:
 
