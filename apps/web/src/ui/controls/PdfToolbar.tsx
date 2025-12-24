@@ -1,6 +1,6 @@
 import { PageControls } from "./PageControls";
 import { RotateButton } from "./Rotate";
-import { ZoomControls } from "./ZoomControls";
+import { type ZoomCommand, ZoomControls } from "./ZoomControls";
 
 type PdfToolbarProps = {
   currentPage: number;
@@ -8,11 +8,12 @@ type PdfToolbarProps = {
   scale: number;
   rotation: number;
   onPageChange: (page: number) => void;
-  onScaleChange: (scale: number) => void;
+  onScaleChange: (scale: ZoomCommand) => void;
   onRotationChange: (rotation: number) => void;
   documentTitle?: string;
   showThumbnails?: boolean;
   onToggleThumbnails?: () => void;
+  onBackToLibrary?: () => void;
 };
 
 export function PdfToolbar(
@@ -27,6 +28,7 @@ export function PdfToolbar(
     documentTitle,
     showThumbnails,
     onToggleThumbnails,
+    onBackToLibrary,
   }: PdfToolbarProps,
 ) {
   return (
@@ -47,17 +49,22 @@ export function PdfToolbar(
 
       <div className="flex items-center gap-6">
         <PageControls currentPage={currentPage} totalPages={totalPages} onPageChange={onPageChange} />
-
         <div className="w-px h-6 bg-border" />
-
         <ZoomControls scale={scale} onScaleChange={onScaleChange} />
-
         <div className="w-px h-6 bg-border" />
-
         <RotateButton rotation={rotation} onRotationChange={onRotationChange} />
       </div>
-
-      <div className="w-32" />
+      <div className="flex items-center gap-4">
+        {onBackToLibrary && (
+          <button
+            onClick={onBackToLibrary}
+            className="flex items-center gap-2 px-4 py-1.5 bg-surface-1 text-text-1 border border-border rounded hover:bg-surface-2 transition-colors"
+            title="Back to Library">
+            <span className="i-bi-arrow-left w-3 h-3" />
+            <span>Back to Library</span>
+          </button>
+        )}
+      </div>
     </div>
   );
 }

@@ -8,8 +8,9 @@ describe("ZoomControls", () => {
     const onScaleChange = vi.fn();
     render(<ZoomControls scale={1.5} onScaleChange={onScaleChange} />);
 
-    const percentage = screen.getByText("150%", { selector: "span" });
-    expect(percentage).toBeInTheDocument();
+    const select = screen.getByRole("combobox");
+    expect(select).toBeInTheDocument();
+    expect(select).toHaveValue("1.5");
   });
 
   it("calls onScaleChange when zoom in button is clicked", async () => {

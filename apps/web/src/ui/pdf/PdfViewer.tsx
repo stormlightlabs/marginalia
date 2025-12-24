@@ -1,42 +1,95 @@
 import type { PDFDocumentProxy } from "pdfjs-dist";
-import { useEffect, useMemo, useState } from "react";
+import { createViewport, DEFAULT_PAGE_DIMENSION, type PageDimensions } from "pdfstorm-core";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PageThumbnails } from "../controls/PageThumbnails";
+import { PdfStatusBar } from "../controls/PdfStatusBar";
 import { PdfToolbar } from "../controls/PdfToolbar";
+import type { ZoomCommand } from "../controls/ZoomControls";
 import { ErrorBoundary } from "../ErrorBoundary";
 import { PdfPageList } from "./PdfPageList";
 
-export interface PdfViewerProps {
+type PdfViewerProps = {
   doc: PDFDocumentProxy;
   docId: string;
   documentTitle?: string;
   initialPage?: number;
   initialScale?: number;
   initialRotation?: number;
-}
+  onBackToLibrary?: () => void;
+};
+
+const PAGE_GAP = 16;
+const PAGE_PADDING_X = 24;
 
 export function PdfViewer(
-  { doc, docId, documentTitle, initialPage = 1, initialScale = 1.0, initialRotation = 0 }: PdfViewerProps,
+  { doc, docId, documentTitle, initialPage = 1, initialScale = 1.0, initialRotation = 0, onBackToLibrary }:
+    PdfViewerProps,
 ) {
-  const clampedInitialPage = Math.max(1, Math.min(initialPage, doc.numPages));
+  const clampedInitialPage = useMemo(() => Math.max(1, Math.min(initialPage, doc.numPages)), [
+    initialPage,
+    doc.numPages,
+  ]);
 
   const [currentPage, setCurrentPage] = useState(clampedInitialPage);
   const [scale, setScale] = useState(initialScale);
   const [rotation, setRotation] = useState(initialRotation);
-  const [basePageHeight, setBasePageHeight] = useState(842);
+  const [viewportSize, setViewportSize] = useState({ width: 0, height: 0 });
   const [showThumbnails, setShowThumbnails] = useState(false);
+  const [pageDimensions, setPageDimensions] = useState<PageDimensions[]>([]);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const getScrollElement = useCallback(() => scrollContainerRef.current, [scrollContainerRef]);
+
+  useEffect(() => {
+    const element = scrollContainerRef.current;
+    if (!element) return;
+
+    const updateSize = () => {
+      setViewportSize({ width: element.clientWidth, height: element.clientHeight });
+    };
+
+    updateSize();
+
+    if (typeof ResizeObserver !== "undefined") {
+      const resizeObserver = new ResizeObserver(updateSize);
+      resizeObserver.observe(element);
+
+      return () => {
+        resizeObserver.disconnect();
+      };
+    } else {
+      window.addEventListener("resize", updateSize);
+      return () => window.removeEventListener("resize", updateSize);
+    }
+  }, [scrollContainerRef]);
 
   useEffect(() => {
     let cancelled = false;
 
     (async () => {
+      setPageDimensions([]);
       try {
-        const page = await doc.getPage(1);
-        if (cancelled) return;
+        const dimensions = await Promise.all(Array.from({ length: doc.numPages }, async (_, index) => {
+          try {
+            const page = await doc.getPage(index + 1);
+            const [x1, y1, x2, y2] = page.view;
+            const width = x2 - x1;
+            const height = y2 - y1;
+            const size: PageDimensions = { width, height };
+            return size;
+          } catch (error) {
+            console.error(`Failed to read dimensions for page ${index + 1}`, error);
+            return DEFAULT_PAGE_DIMENSION;
+          }
+        }));
 
-        const viewport = page.getViewport({ scale: 1.0, rotation: 0 });
-        setBasePageHeight(viewport.height);
+        if (!cancelled) {
+          setPageDimensions(dimensions);
+        }
       } catch (error) {
-        console.error("Failed to load first page for dimensions:", error);
+        console.error("Failed to load page dimensions", error);
+        if (!cancelled) {
+          setPageDimensions(Array.from({ length: doc.numPages }, () => DEFAULT_PAGE_DIMENSION));
+        }
       }
     })();
 
@@ -92,21 +145,69 @@ export function PdfViewer(
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [currentPage, doc.numPages]);
 
-  const effectivePageHeightPx = useMemo(() => {
-    return basePageHeight * scale;
-  }, [basePageHeight, scale]);
+  const firstPageDimension = pageDimensions[0] ?? DEFAULT_PAGE_DIMENSION;
 
-  const handleScaleChange = (newScale: number | string) => {
+  const handleScaleChange = useCallback((newScale: ZoomCommand) => {
+    const clampScale = (value: number) => Math.min(Math.max(value, 0.1), 5.0);
+
     if (newScale === "fit-width" || newScale === "fit-page") {
-      // TODO: Calculate based on actual container dimensions
-      setScale(newScale === "fit-width" ? 1.2 : 1.0);
-    } else {
-      setScale(typeof newScale === "number" ? newScale : parseFloat(newScale));
+      if (!viewportSize.width) return;
+
+      const unscaledViewport = createViewport(firstPageDimension.width, firstPageDimension.height, 1, rotation);
+      if (!unscaledViewport.width || !unscaledViewport.height) return;
+
+      const availableWidth = Math.max(viewportSize.width - PAGE_PADDING_X * 2, 50);
+
+      if (newScale === "fit-width") {
+        const scaleToFit = availableWidth / unscaledViewport.width;
+        if (isFinite(scaleToFit) && scaleToFit > 0) {
+          setScale(clampScale(scaleToFit));
+        }
+        return;
+      }
+
+      if (!viewportSize.height) return;
+      const scaleForWidth = availableWidth / unscaledViewport.width;
+      const scaleForHeight = viewportSize.height / unscaledViewport.height;
+      const scaleToFit = Math.min(scaleForWidth, scaleForHeight);
+
+      if (isFinite(scaleToFit) && scaleToFit > 0) {
+        setScale(clampScale(scaleToFit));
+      }
+
+      return;
     }
-  };
+
+    setScale(typeof newScale === "number" ? newScale : parseFloat(String(newScale)));
+  }, [firstPageDimension, rotation, viewportSize.height, viewportSize.width]);
+
+  const [cursorPosition, setCursorPosition] = useState<{ x: number; y: number }>();
+
+  useEffect(() => {
+    const handleMouseMove = (e: MouseEvent) => {
+      setCursorPosition({ x: e.clientX, y: e.clientY });
+    };
+
+    const handleMouseLeave = () => {
+      setCursorPosition(void 0);
+    };
+
+    const container = scrollContainerRef.current;
+    if (container) {
+      container.addEventListener("mousemove", handleMouseMove);
+      container.addEventListener("mouseleave", handleMouseLeave);
+    }
+
+    return () => {
+      if (container) {
+        container.removeEventListener("mousemove", handleMouseMove);
+        container.removeEventListener("mouseleave", handleMouseLeave);
+      }
+    };
+  }, [scrollContainerRef]);
 
   return (
-    <div className="flex flex-col h-screen bg-bg text-fg">
+    <div className="flex h-screen max-h-screen flex-col overflow-hidden bg-bg text-fg">
       <PdfToolbar
         currentPage={currentPage}
         totalPages={doc.numPages}
@@ -117,28 +218,38 @@ export function PdfViewer(
         onRotationChange={setRotation}
         documentTitle={documentTitle}
         showThumbnails={showThumbnails}
-        onToggleThumbnails={() => setShowThumbnails(!showThumbnails)} />
+        onToggleThumbnails={() => setShowThumbnails(!showThumbnails)}
+        onBackToLibrary={onBackToLibrary} />
 
-      <div className="flex flex-1 overflow-hidden">
+      <div className="flex flex-1 min-h-0 overflow-hidden bg-surface-2">
         {showThumbnails && (
           <ErrorBoundary name="Thumbnails">
             <PageThumbnails doc={doc} currentPage={currentPage} onPageChange={setCurrentPage} />
           </ErrorBoundary>
         )}
 
-        <div className="flex-1 overflow-hidden">
+        <div ref={scrollContainerRef} className="flex-1 min-h-0 min-w-0 overflow-y-auto pdf-viewer-content">
           <ErrorBoundary name="PDF Viewer">
             <PdfPageList
               doc={doc}
               docId={docId}
-              effectivePageHeightPx={effectivePageHeightPx}
               scale={scale}
               rotation={rotation}
-              pageGap={16}
-              pagePaddingX={24} />
+              pageGap={PAGE_GAP}
+              pagePaddingX={PAGE_PADDING_X}
+              currentPage={currentPage}
+              onPageChange={setCurrentPage}
+              pageDimensions={pageDimensions}
+              getScrollElement={getScrollElement} />
           </ErrorBoundary>
         </div>
       </div>
+
+      <PdfStatusBar
+        documentTitle={documentTitle}
+        currentPage={currentPage}
+        totalPages={doc.numPages}
+        cursorPosition={cursorPosition} />
     </div>
   );
 }

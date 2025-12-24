@@ -26,6 +26,7 @@ export type PdfPageViewProps = {
   scale: number;
   rotation: number;
   docId: string;
+  onPageClick?: () => void;
 };
 
 interface TextSelectionData {
@@ -35,7 +36,7 @@ interface TextSelectionData {
   page: number;
 }
 
-export function PdfPageView({ doc, pageNumber, scale, rotation, docId }: PdfPageViewProps) {
+export function PdfPageView({ doc, pageNumber, scale, rotation, docId, onPageClick }: PdfPageViewProps) {
   const [page, setPage] = useState<PDFPageProxy | null>(null);
   const [error, setError] = useState<Error | null>(null);
   const [selection, setSelection] = useState<TextSelectionData | null>(null);
@@ -169,7 +170,8 @@ export function PdfPageView({ doc, pageNumber, scale, rotation, docId }: PdfPage
           boxShadow: "0 2px 12px rgba(0,0,0,0.12)",
           background: "white",
         }}
-        data-page-number={pageNumber}>
+        data-page-number={pageNumber}
+        onClick={onPageClick}>
         <CanvasLayer page={page} viewport={viewport} />
         <TextLayer page={page} viewport={viewport} />
         <AnnotationLayer page={page} viewport={viewport} />

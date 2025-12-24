@@ -299,3 +299,7 @@ export function isValidDocumentSource(source: DocumentSource): boolean {
       return false;
   }
 }
+
+export type PageDimensions = { width: number; height: number };
+
+export const DEFAULT_PAGE_DIMENSION: Readonly<PageDimensions> = { width: 612, height: 792 };

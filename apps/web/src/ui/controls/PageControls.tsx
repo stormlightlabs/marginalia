@@ -1,43 +1,43 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 type PageControlsProps = { currentPage: number; totalPages: number; onPageChange: (page: number) => void };
 
 export function PageControls({ currentPage, totalPages, onPageChange }: PageControlsProps) {
   const [inputValue, setInputValue] = useState("");
 
-  const handlePrevious = () => {
+  const handlePrevious = useCallback(() => {
     if (currentPage > 1) {
       onPageChange(currentPage - 1);
     }
-  };
+  }, [currentPage, onPageChange]);
 
-  const handleNext = () => {
+  const handleNext = useCallback(() => {
     if (currentPage < totalPages) {
       onPageChange(currentPage + 1);
     }
-  };
+  }, [currentPage, totalPages, onPageChange]);
 
-  const handleInputSubmit = (e: React.FormEvent) => {
+  const handleInputSubmit = useCallback((e: React.FormEvent) => {
     e.preventDefault();
     const page = parseInt(inputValue, 10);
     if (!isNaN(page) && page >= 1 && page <= totalPages) {
       onPageChange(page);
       setInputValue("");
     }
-  };
+  }, [inputValue, onPageChange, setInputValue, totalPages]);
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     setInputValue(e.target.value);
-  };
+  }, [setInputValue]);
 
   return (
     <div className="flex items-center gap-2">
       <button
         onClick={handlePrevious}
         disabled={currentPage <= 1}
-        className="px-3 py-1.5 bg-surface-1 text-text-1 border border-border rounded hover:bg-surface-2 disabled:opacity-50 disabled:cursor-not-allowed"
+        className="flex items-center px-3 py-2.5 bg-surface-1 text-text-1 border border-border rounded hover:bg-surface-2 disabled:opacity-50 disabled:cursor-not-allowed"
         aria-label="Previous page">
-        �
+        <i className="i-bi-arrow-left-circle w-3 h-3" />
       </button>
 
       <div className="flex items-center gap-2">
@@ -50,7 +50,7 @@ export function PageControls({ currentPage, totalPages, onPageChange }: PageCont
             onBlur={() => setInputValue("")}
             min={1}
             max={totalPages}
-            className="w-16 px-2 py-1 bg-surface-1 text-text-1 border border-border rounded text-sm text-center"
+            className="w-16 px-2 py-1.5 bg-surface-1 text-text-1 border border-border rounded text-sm text-center"
             aria-label="Current page" />
         </form>
         <span className="text-sm text-text-2">/ {totalPages}</span>
@@ -59,9 +59,9 @@ export function PageControls({ currentPage, totalPages, onPageChange }: PageCont
       <button
         onClick={handleNext}
         disabled={currentPage >= totalPages}
-        className="px-3 py-1.5 bg-surface-1 text-text-1 border border-border rounded hover:bg-surface-2 disabled:opacity-50 disabled:cursor-not-allowed"
+        className="flex items-center px-3 py-2.5 bg-surface-1 text-text-1 border border-border rounded hover:bg-surface-2 disabled:opacity-50 disabled:cursor-not-allowed"
         aria-label="Next page">
-        �
+        <i className="i-bi-arrow-right-circle w-3 h-3" />
       </button>
     </div>
   );

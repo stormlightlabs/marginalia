@@ -24,8 +24,9 @@ describe("PdfToolbar", () => {
   it("renders zoom controls", () => {
     render(<PdfToolbar {...defaultProps} />);
 
-    const percentage = screen.getByText("100%", { selector: "span" });
-    expect(percentage).toBeInTheDocument();
+    const select = screen.getByRole("combobox");
+    expect(select).toBeInTheDocument();
+    expect(select).toHaveValue("1");
   });
 
   it("renders rotate controls", () => {

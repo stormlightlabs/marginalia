@@ -138,20 +138,12 @@ export default function App() {
   if (doc) {
     return (
       <AppStoreProvider>
-        <div className="h-screen flex flex-col">
-          <div className="flex items-center justify-between px-4 py-2 bg-surface-2 border-b border-border">
-            <button
-              onClick={handleNewDocument}
-              className="px-4 py-1.5 bg-surface-1 text-text-1 border border-border rounded hover:bg-bg">
-              ← Back to Library
-            </button>
-          </div>
-          <div className="flex-1">
-            <PdfViewer
-              doc={doc.proxy}
-              docId={doc.fingerprint}
-              documentTitle={doc.metadata?.title || currentFile?.file.name || "Untitled Document"} />
-          </div>
+        <div className="min-h-screen flex flex-col overscroll-contain">
+          <PdfViewer
+            doc={doc.proxy}
+            docId={doc.fingerprint}
+            documentTitle={doc.metadata?.title || currentFile?.file.name || "Untitled Document"}
+            onBackToLibrary={handleNewDocument} />
         </div>
       </AppStoreProvider>
     );

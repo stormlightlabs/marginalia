@@ -1,5 +1,6 @@
 @import url("https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,200..900;1,200..900&family=Lora:ital,wght@0,400..700;1,400..700&display=swap");
 @import "tailwindcss";
+@plugin "@tailwindcss/forms";
 @plugin '@egoist/tailwindcss-icons';
 
 :root {
@@ -121,4 +122,8 @@
 .pdf-annotation-link:hover {
     border: 1px solid color-mix(in srgb, var(--color-primary) 30%, transparent);
     background-color: color-mix(in srgb, var(--color-primary) 5%, transparent);
+}
+
+button {
+    @apply hover:cursor-pointer disabled:hover:cursor-none;
 }
