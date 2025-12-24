@@ -37,11 +37,6 @@ Desktop: Markdown vault, OPFS, fs, tauri commands
 
 ### PDF Viewer
 
-- Add error boundaries around PDF rendering components
-- Individual page loading spinners
-
----
-
 - Cache page dimensions per page instead of estimating from first page
 - Calculate zoom presets based on actual container dimensions (currently hardcoded to 1.2 and 1.0)
 - Implement disposal policy for page resources to prevent leaks in long sessions
@@ -64,7 +59,6 @@ Desktop: Markdown vault, OPFS, fs, tauri commands
 
 ### UI Features
 
-- Generate and display page thumbnails
 - UI for searching text across the document
 - Navigate to internal destinations (PDF link targets)
 
@@ -74,8 +68,3 @@ Desktop: Markdown vault, OPFS, fs, tauri commands
 - Roundtrip tests for viewport ↔ PDF coordinate conversions
 - Rotation/scale invariants
 - Memory usage and page rendering behavior
-
-### Utilities
-
-- Wire up `renderPageToImage`, `exportPageAsImage` functions to UI
-- Use render utilities for thumbnail preview generation

@@ -8,9 +8,7 @@ describe("RotateButton", () => {
     const onRotationChange = vi.fn();
     render(<RotateButton rotation={90} onRotationChange={onRotationChange} />);
 
-    const rotation = screen.getByText((_content, element) => {
-      return element?.textContent === "90°";
-    });
+    const rotation = screen.getByText("90°");
     expect(rotation).toBeInTheDocument();
   });
 

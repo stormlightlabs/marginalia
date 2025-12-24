@@ -1,6 +1,8 @@
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { useEffect, useMemo, useState } from "react";
+import { PageThumbnails } from "../controls/PageThumbnails";
 import { PdfToolbar } from "../controls/PdfToolbar";
+import { ErrorBoundary } from "../ErrorBoundary";
 import { PdfPageList } from "./PdfPageList";
 
 export interface PdfViewerProps {
@@ -20,6 +22,7 @@ export function PdfViewer(
   const [scale, setScale] = useState(initialScale);
   const [rotation, setRotation] = useState(initialRotation);
   const [basePageHeight, setBasePageHeight] = useState(842);
+  const [showThumbnails, setShowThumbnails] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -41,10 +44,8 @@ export function PdfViewer(
     };
   }, [doc]);
 
-  // Keyboard navigation
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Don't interfere with form inputs
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
         return;
       }
@@ -113,16 +114,28 @@ export function PdfViewer(
         onPageChange={setCurrentPage}
         onScaleChange={handleScaleChange}
         onRotationChange={setRotation}
-        documentTitle={documentTitle} />
+        documentTitle={documentTitle}
+        showThumbnails={showThumbnails}
+        onToggleThumbnails={() => setShowThumbnails(!showThumbnails)} />
 
-      <div className="flex-1 overflow-hidden">
-        <PdfPageList
-          doc={doc}
-          effectivePageHeightPx={effectivePageHeightPx}
-          scale={scale}
-          rotation={rotation}
-          pageGap={16}
-          pagePaddingX={24} />
+      <div className="flex flex-1 overflow-hidden">
+        {showThumbnails && (
+          <ErrorBoundary name="Thumbnails">
+            <PageThumbnails doc={doc} currentPage={currentPage} onPageChange={setCurrentPage} />
+          </ErrorBoundary>
+        )}
+
+        <div className="flex-1 overflow-hidden">
+          <ErrorBoundary name="PDF Viewer">
+            <PdfPageList
+              doc={doc}
+              effectivePageHeightPx={effectivePageHeightPx}
+              scale={scale}
+              rotation={rotation}
+              pageGap={16}
+              pagePaddingX={24} />
+          </ErrorBoundary>
+        </div>
       </div>
     </div>
   );

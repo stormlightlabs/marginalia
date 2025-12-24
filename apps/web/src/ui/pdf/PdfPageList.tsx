@@ -1,6 +1,7 @@
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { useMemo, useRef } from "react";
 import { useFixedVirtualizer } from "../../hooks/virtual";
+import { ErrorBoundary } from "../ErrorBoundary";
 import { PdfPageView } from "./PdfPageView";
 
 type PdfPageListProps = {
@@ -40,7 +41,9 @@ export function PdfPageList(
               transform: `translateY(${vi.start}px)`,
               padding: `0 ${pagePaddingX}px`,
             }}>
-            <PdfPageView doc={doc} pageNumber={vi.index + 1} scale={scale} rotation={rotation} />
+            <ErrorBoundary name={`PDF Page ${vi.index + 1}`}>
+              <PdfPageView doc={doc} pageNumber={vi.index + 1} scale={scale} rotation={rotation} />
+            </ErrorBoundary>
           </div>
         ))}
       </div>

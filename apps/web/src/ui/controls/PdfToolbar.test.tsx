@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { PdfToolbar } from "./PdfToolbar";
 
@@ -30,9 +31,7 @@ describe("PdfToolbar", () => {
   it("renders rotate controls", () => {
     render(<PdfToolbar {...defaultProps} />);
 
-    const rotation = screen.getByText((_content, element) => {
-      return element?.textContent === "0°";
-    });
+    const rotation = screen.getByText("0°");
     expect(rotation).toBeInTheDocument();
   });
 
@@ -46,5 +45,35 @@ describe("PdfToolbar", () => {
     render(<PdfToolbar {...defaultProps} />);
 
     expect(screen.queryByRole("heading")).not.toBeInTheDocument();
+  });
+
+  it("renders thumbnail toggle button when handler provided", () => {
+    render(<PdfToolbar {...defaultProps} showThumbnails={false} onToggleThumbnails={vi.fn()} />);
+
+    expect(screen.getByText("☰ Thumbnails")).toBeInTheDocument();
+  });
+
+  it("does not render thumbnail toggle button when handler not provided", () => {
+    render(<PdfToolbar {...defaultProps} />);
+
+    expect(screen.queryByText(/Thumbnails/i)).not.toBeInTheDocument();
+  });
+
+  it("shows 'Hide' when thumbnails are visible", () => {
+    render(<PdfToolbar {...defaultProps} showThumbnails={true} onToggleThumbnails={vi.fn()} />);
+
+    expect(screen.getByText("☰ Hide")).toBeInTheDocument();
+  });
+
+  it("calls onToggleThumbnails when clicked", async () => {
+    const onToggleThumbnails = vi.fn();
+    const user = userEvent.setup();
+
+    render(<PdfToolbar {...defaultProps} showThumbnails={false} onToggleThumbnails={onToggleThumbnails} />);
+
+    const button = screen.getByText("☰ Thumbnails");
+    await user.click(button);
+
+    expect(onToggleThumbnails).toHaveBeenCalledTimes(1);
   });
 });

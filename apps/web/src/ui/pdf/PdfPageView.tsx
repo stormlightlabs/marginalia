@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AnnotationLayer } from "../layers/AnnotationLayer";
 import { CanvasLayer } from "../layers/CanvasLayer";
 import { TextLayer } from "../layers/TextLayer";
+import { LoadingSpinner } from "../LoadingSpinner";
 
 export type PdfPageViewProps = { doc: PDFDocumentProxy; pageNumber: number; scale: number; rotation: number };
 
@@ -46,7 +47,11 @@ export function PdfPageView({ doc, pageNumber, scale, rotation }: PdfPageViewPro
   }
 
   if (!page || !viewport) {
-    return <div style={{ padding: 12 }}>Loading page {pageNumber}…</div>;
+    return (
+      <div className="flex justify-center items-center p-12 min-h-50">
+        <LoadingSpinner size="lg" label={`Loading page ${pageNumber}...`} />
+      </div>
+    );
   }
 
   return (

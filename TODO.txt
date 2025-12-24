@@ -2,23 +2,6 @@
 PDF/EPUB Reader + Annotator Roadmap
 ================================================================================
 
-Sources used for parity + correctness anchors:
-
-- Smallpdf "PDF Tools / 30+ tools" and tool categories (Organize, Convert,
-  Compress, OCR, Sign, Protect/Unlock, etc.).
-- Smallpdf desktop marketing mentions batch tools + offline suite (useful parity
-  target).
-- PDF.js viewport coordinate conversion helpers
-  (convertToViewportPoint/Rectangle and convertToPdfPoint).
-- PDF.js "annotation layer + zoom" pitfalls (motivates regression tests).
-- Tauri v2 build/dev wiring (devUrl/beforeDevCommand,
-  frontendDist/beforeBuildCommand).
-- perfect-freehand `getStroke` API + options types
-
-================================================================================
-Monorepo contract
-================================================================================
-
 Rule: apps/web is the *only* UI. apps/desktop is a thin Tauri host that:
 
 - dev: loads the web dev server via devUrl
@@ -81,8 +64,12 @@ Tasks:
 [x] Navigation + controls (UI)
     - Toolbar: page nav, zoom in/out, fit-width/fit-page, rotate
     - Keyboard navigation (arrow keys, +/-, home/end, spacebar)
-    - Thumbnail strip or sidebar (TODO: parking lot)
+    - Thumbnail strip or sidebar [x]
     - "Go to page" command surface (TODO: cmd-k style later)
+[x] Error boundaries around PDF rendering components
+[x] Individual page loading spinners
+[x] Page thumbnails (generate and display)
+[x] Wire up renderPageToImage, exportPageAsImage functions to UI
 
 UI Deliverables (explicit):
 
@@ -96,7 +83,7 @@ UI Deliverables (explicit):
     - AnnotationLayer.tsx [x]
   - controls/
     - PdfToolbar.tsx [x]
-    - PageThumbnails.tsx (TODO)
+    - PageThumbnails.tsx [x]
     - ZoomControls.tsx [x]
     - RotateButton.tsx [x]
     - PageControls.tsx [x]
@@ -118,7 +105,9 @@ Tests
 - Property tests: (TODO: parking lot)
   - random points/rects in page bounds across 0/90/180/270 rotation
 - UI Tests:
-  - [x] Control component tests (ZoomControls, PageControls, RotateButton, PdfToolbar)
+  - [x] Control component tests (ZoomControls, PageControls, RotateButton, PdfToolbar, PageThumbnails)
+  - [x] Error boundary tests (ErrorBoundary)
+  - [x] Loading spinner tests (LoadingSpinner)
   - [ ] zoom/rotate doesn't drift
   - [ ] virtualization sanity
   - [ ] open via input fallback
@@ -245,10 +234,6 @@ Tests:
 Milestone H: Organize - Merge / Split / Rotate / Delete / Reorder          *M-H*
 ================================================================================
 
-Parity targets:
-
-- Merge, Split, Rotate, Delete pages (Smallpdf core "Organize" set).
-
 Packages:
 
 - apps/web/src/features/organize/*
@@ -271,9 +256,6 @@ Tests:
 Milestone I: Convert - PDF <-> Office, PDF <-> Images                      *M-I*
 ================================================================================
 
-Parity targets:
-Smallpdf highlights PDF conversion to/from Office and images.
-
 Tasks:
 [ ] PDF -> images (per-page raster export)
 [ ] Images -> PDF (layout presets)
@@ -292,9 +274,6 @@ quality tiers.
 ================================================================================
 Milestone J: Compress - Basic + Strong                                     *M-J*
 ================================================================================
-
-Parity targets:
-Basic + strong compression positioning mirrors Smallpdf desktop messaging.
 
 Tasks:
 [ ] Profile: Basic (safe downsample, keep text crisp)
@@ -327,9 +306,6 @@ Tests:
 Milestone L: Edit - Add Text / Shapes / Images + Flatten                   *M-L*
 ================================================================================
 
-Parity targets:
-Smallpdf includes "View & Edit" and "Flatten PDF".
-
 Tasks:
 [ ] Edit layer: text boxes, images, shapes (stored as edit ops)
 [ ] Export: bake edits into PDF
@@ -361,9 +337,6 @@ Tests:
 Milestone N: Protect/Unlock - Encryption & permissions                     *M-N*
 ================================================================================
 
-Parity targets:
-Unlock + Protect called out explicitly by Smallpdf.
-
 Tasks:
 [ ] Protect: encrypt with password
 [ ] Unlock: remove encryption given password (where permitted)
@@ -378,10 +351,7 @@ Tests:
 Milestone O: Watermark + Page Numbers                                      *M-O*
 ================================================================================
 
-Parity targets:
-Common suite tools adjacent to "edit/organize"; Smallpdf lists them in tool
-suite ("page numbers", "watermark" appear as dedicated tools in many PDF
-suites-treat as expected parity even if you stage it later).
+Common suite tools adjacent to "edit/organize"
 
 Tasks:
 [ ] Watermark: text presets, opacity, rotation, range
@@ -395,9 +365,6 @@ Tests:
 ================================================================================
 Milestone P: Batch Jobs + Tool Suite Shell                                 *M-P*
 ================================================================================
-
-Parity targets:
-Smallpdf desktop promotes batch tools.
 
 Tasks:
 [ ] "Tools launcher" home (Organize/Convert/Compress/…)
@@ -460,11 +427,3 @@ Deliverables:
 - packages/core/domain.ts (InkStroke, InkPoint, InkStyle)
 - packages/core/geometry/stroke.ts (transform, bbox, hit-test)
 - apps/web/src/features/ink/{InkTool,InkLayer}.tsx
-
-[1]: https://smallpdf.com/pdf-tools "All Smallpdf Tools-Convert, Compress, and Edit PDFs ..."
-[2]: https://smallpdf.com/download/windows "Smallpdf Desktop App"
-[3]: https://developer.mescius.com/document-solutions/javascript-pdf-viewer/api/type-aliases/PageViewport "PageViewport | Document Solutions for PDF Viewer"
-[4]: https://github.com/mozilla/pdf.js/issues/6463 "Generate \"pagerendered\" event when CSS zoom is used"
-[5]: https://v2.tauri.app/develop/ "Develop"
-[6]: https://github.com/steveruizok/perfect-freehand "Draw perfect pressure-sensitive freehand lines."
-[7]: https://smallpdf.com/ "Smallpdf.com - A Free Solution to all your PDF Problems"
