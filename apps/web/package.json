@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "vitest --reporter=dot"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.1.18",
@@ -40,9 +41,5 @@
     "vite": "npm:rolldown-vite@7.2.5",
     "vitest": "^4.0.16"
   },
-  "pnpm": {
-    "overrides": {
-      "vite": "npm:rolldown-vite@7.2.5"
-    }
-  }
+  "pnpm": { "overrides": { "vite": "npm:rolldown-vite@7.2.5" } }
 }

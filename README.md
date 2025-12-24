@@ -49,14 +49,6 @@ Desktop: Markdown vault, OPFS, fs, tauri commands
 - Replace custom annotation rendering with PDF.js's built-in AnnotationLayer utilities
 - Bundle PDF.js worker locally instead of using CDN
 
-### Library
-
-- Wire up existing OPFS storage adapter
-- Use IndexedDB for document metadata and recent files
-- Display and navigate recent documents
-- Copy file handles into OPFS-backed library store
-- Store and restore file handles between sessions
-
 ### UI Features
 
 - UI for searching text across the document

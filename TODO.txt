@@ -24,118 +24,13 @@ A replayable, zustand powered command log.
 Milestone C: PDF Engine -  PDF.js Rendering + Coordinate Correctness       *M-C*
 ================================================================================
 
-Goal:
-Render PDFs with a layered UI (canvas/text/annotation overlays) and provide a
-single, tested conversion layer between viewport space and PDF page space.
+Renders PDFs with a layered UI (canvas/text/annotation overlays) and provide a
+single conversion layer between viewport space and PDF page space.
 
-Notes:
-
-- Use PDF.js PageViewport conversions for point/rect mapping.
-- Treat text layer APIs as moving: recent pdfjs-dist versions warn about
-  deprecated `renderTextLayer` in favor of `TextLayer`.
-- Performance rule-of-thumb: don’t render "all the pages" at once; virtualize.
-
-Packages:
-
-- packages/adapters/pdf/web/*
-- packages/core/geometry/*
-- apps/web/src/features/pdf/*
-- apps/web/src/ui/reader/pdf/*
-
-Tasks:
-[x] PDF.js loader + worker wiring
-    - loadDocument(url|file|bytes) -> PdfHandle
-    - loadPage(pageNum) -> PdfPageHandle
-      (PDF.js examples/getting-started as baseline).
-[x] Geometry API (core/geometry)
-    - toViewportPoint / toPdfPoint
-    - toViewportRect / toPdfRect
-    - applyRotation, applyScale, normalizeRect
-      Backed by PageViewport conversion semantics.
-[x] Render pipeline (UI)
-    - Virtualized page list (only render visible pages + small overscan)
-    - Page size cache (TODO: cache actual dimensions per page)
-    - Cache + disposal policy for page resources (TODO: parking lot)
-[x] Layered page view (UI)
-    - Canvas layer (raster render)
-    - Text layer (selection + search highlighting):
-      See https://github.com/mozilla/pdf.js/issues/18206
-    - Annotation layer (PDF-native links/forms)
-[x] Navigation + controls (UI)
-    - Toolbar: page nav, zoom in/out, fit-width/fit-page, rotate
-    - Keyboard navigation (arrow keys, +/-, home/end, spacebar)
-    - Thumbnail strip or sidebar [x]
-    - "Go to page" command surface (TODO: cmd-k style later)
-[x] Error boundaries around PDF rendering components
-[x] Individual page loading spinners
-[x] Page thumbnails (generate and display)
-[x] Wire up renderPageToImage, exportPageAsImage functions to UI
-
-UI Deliverables (explicit):
-
-- apps/web/src/ui/pdf/
-  - PdfViewer.tsx              (top-level viewer container) [x]
-  - PdfPageList.tsx            (virtualized list) [x]
-  - PdfPageView.tsx            (one page; hosts layers) [x]
-  - layers/
-    - CanvasLayer.tsx [x]
-    - TextLayer.tsx [x]
-    - AnnotationLayer.tsx [x]
-  - controls/
-    - PdfToolbar.tsx [x]
-    - PageThumbnails.tsx [x]
-    - ZoomControls.tsx [x]
-    - RotateButton.tsx [x]
-    - PageControls.tsx [x]
-
-Non-UI Deliverables:
-- packages/adapters/pdf/web/
-  - load.ts                    (doc/page loading, worker config) [x]
-  - render.ts                  (render page to canvas) [x]
-  - text.ts                    (text content + TextLayer wiring) [x]
-  - annotations.ts             (PDF native annotations + links) [x]
-- packages/core/geometry/
-  - pdf-viewport.ts             (pure conversion helpers) [x]
-  - rect.ts                    (rect ops + normalization) [x]
-  - epsilon.ts                 (tolerances + float helpers) [x]
-Tests
-- [ ] Geometry unit tests:
-  - roundtrip: p ≈ toPdf(toViewport(p)) across rotations/scales
-  - rect normalization invariants (min/max ordering, non-negative sizes)
-- Property tests: (TODO: parking lot)
-  - random points/rects in page bounds across 0/90/180/270 rotation
 - UI Tests:
-  - [x] Control component tests (ZoomControls, PageControls, RotateButton, PdfToolbar, PageThumbnails)
-  - [x] Error boundary tests (ErrorBoundary)
-  - [x] Loading spinner tests (LoadingSpinner)
   - [ ] zoom/rotate doesn't drift
   - [ ] virtualization sanity
   - [ ] open via input fallback
-- [ ] Adapter: readBytes(handle)->bytes for known fixture file
---------------------------------------------------------------------------------
-C3
---------------------------------------------------------------------------------
-
-[x] "Open PDF…" entry point (Library UI)
-  - Prefer File System Access API when available: showOpenFilePicker()
-  - Fallback: <input type="file" accept="application/pdf"> (works everywhere)
-[x] Drag-and-drop open (drop zone on reader + library)
-[ ] Recent documents list (docId + title + lastOpenedAt) (TODO: parking lot)
-[ ] "Import to library" option: (TODO: parking lot - infrastructure exists)
-  - For handles: copy bytes into OPFS-backed library store
-
-UI Deliverables:
-
-- apps/web/src/features/library/OpenPdfButton.tsx [x]
-- apps/web/src/features/library/RecentList.tsx (TODO: parking lot)
-- apps/web/src/features/library/DropTarget.tsx [x]
-
-Adapter Deliverables:
-
-- packages/adapters/src/storage/web/
-  - open-file-picker.ts        (wrap showOpenFilePicker + getFile)
-  - opfs-store.ts              (OPFS-backed blob store) [x]
-  - idb-index.ts               (docId -> metadata index) [x]
 
 ================================================================================
 Milestone D: PDF Annotations MVP - Highlight + Area Notes + Export         *M-D*
@@ -209,29 +104,7 @@ Tests:
 - Storage contract tests shared across adapters
 
 ================================================================================
-Milestone G: Graph View (xyflow/React Flow)                                *M-G*`
-================================================================================
-
-Goal:
-Notes as nodes, links/anchors as edges; jump between graph and document.
-
-Packages:
-
-- apps/web/src/ui/graph/*
-- packages/core/domain.ts
-
-Tasks:
-[ ] Graph projection from notes index
-[ ] Node click: open note; Alt-click: jump to anchor
-[ ] Persist graph layout per workspace
-
-Tests:
-
-- Stable node IDs across reload
-- No duplicate edges for same relation
-
-================================================================================
-Milestone H: Organize - Merge / Split / Rotate / Delete / Reorder          *M-H*
+Milestone G: Organize - Merge / Split / Rotate / Delete / Reorder          *M-H*
 ================================================================================
 
 Packages:
@@ -253,7 +126,7 @@ Tests:
 - Invariants: page count/order/rotation after ops
 
 ================================================================================
-Milestone I: Convert - PDF <-> Office, PDF <-> Images                      *M-I*
+Milestone H: Convert - PDF <-> Office, PDF <-> Images                      *M-I*
 ================================================================================
 
 Tasks:
@@ -272,7 +145,7 @@ want strict offline parity, treat it as a later sub-track with explicit
 quality tiers.
 
 ================================================================================
-Milestone J: Compress - Basic + Strong                                     *M-J*
+Milestone I: Compress - Basic + Strong                                     *M-J*
 ================================================================================
 
 Tasks:
@@ -286,7 +159,7 @@ Tests:
 - Visual regression for image-heavy docs
 
 ================================================================================
-Milestone K: OCR - Searchable Scans                                        *M-K*
+Milestone J: OCR - Searchable Scans                                        *M-K*
 ================================================================================
 
 Parity targets:
@@ -303,7 +176,7 @@ Tests:
 - Search hit -> highlight box alignment tests
 
 ================================================================================
-Milestone L: Edit - Add Text / Shapes / Images + Flatten                   *M-L*
+Milestone K: Edit - Add Text / Shapes / Images + Flatten                   *M-L*
 ================================================================================
 
 Tasks:
@@ -317,7 +190,7 @@ Tests:
 - Geometry correctness under zoom/rotation (reuse M-C harness)
 
 ================================================================================
-Milestone M: Sign - eSign fields + stamping                                *M-M*
+Milestone L: Sign - eSign fields + stamping                                *M-M*
 ================================================================================
 
 Parity targets:
@@ -334,7 +207,7 @@ Tests:
 - Export validation: signatures appear in common viewers
 
 ================================================================================
-Milestone N: Protect/Unlock - Encryption & permissions                     *M-N*
+Milestone M: Protect/Unlock - Encryption & permissions                     *M-N*
 ================================================================================
 
 Tasks:
@@ -348,7 +221,7 @@ Tests:
 - Permission flags verification
 
 ================================================================================
-Milestone O: Watermark + Page Numbers                                      *M-O*
+Milestone N: Watermark + Page Numbers                                      *M-O*
 ================================================================================
 
 Common suite tools adjacent to "edit/organize"
@@ -363,7 +236,7 @@ Tests:
 - Visual regression and placement determinism
 
 ================================================================================
-Milestone P: Batch Jobs + Tool Suite Shell                                 *M-P*
+Milestone O: Batch Jobs + Tool Suite Shell                                 *M-P*
 ================================================================================
 
 Tasks:
@@ -377,7 +250,7 @@ Tests:
 - Crash-recovery simulation for resumable jobs
 
 ================================================================================
-Milestone Q: Perfect-Freehand Ink Tool (Drawing)                           *M-Q*
+Milestone P: Perfect-Freehand Ink Tool (Drawing)                           *M-Q*
 ================================================================================
 
 Goal:
@@ -398,22 +271,22 @@ Packages:
 
 Tasks:
 [ ] Input capture:
-- pointer events -> raw points with pressure (when available)
-- normalize timestamps + coalesce points
+  - pointer events -> raw points with pressure (when available)
+  - normalize timestamps + coalesce points
 [ ] Coordinate discipline:
-- store raw points in PDF page coords (not pixels)
-- on render, map to viewport then compute stroke outline
-- never store "screen-space" geometry
+  - store raw points in PDF page coords (not pixels)
+  - on render, map to viewport then compute stroke outline
+  - never store "screen-space" geometry
 (ties directly to PDF.js viewport conversions).
 [ ] Stroke generation:
-- use perfect-freehand getStroke to compute outline
-- render as SVG path in overlay layer
+  - use perfect-freehand getStroke to compute outline
+  - render as SVG path in overlay layer
 [ ] Tools:
-- Pen (options: size, thinning, smoothing, taper, streamline)
-- Eraser (hit-test outline; split stroke if needed)
-- Select/move (bounding box + transform in PDF coords)
+  - Pen (options: size, thinning, smoothing, taper, streamline)
+  - Eraser (hit-test outline; split stroke if needed)
+  - Select/move (bounding box + transform in PDF coords)
 [ ] Export:
-- bake ink into PDF on export, or preserve as editable overlay + flatten later
+  - bake ink into PDF on export, or preserve as editable overlay + flatten later
 
 Correctness tests (the "math part"):
 [ ] Roundtrip: PDF->viewport->PDF on sampled stroke points

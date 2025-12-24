@@ -53,6 +53,8 @@ export interface DocumentMetadata {
   createdAt?: string;
   /** Custom tags for organization */
   tags?: string[];
+  /** OPFS backup storage reference (for web-handle sources) */
+  backupStorageRef?: string;
 }
 
 /**
