@@ -1,3 +1,5 @@
 import { defineConfig } from "vitest/config";
 
-export default defineConfig({ test: { environment: "jsdom", globals: true, watch: false, ui: false } });
+export default defineConfig({
+  test: { environment: "jsdom", globals: true, watch: false, ui: false, setupFiles: ["./src/test-setup.ts"] },
+});

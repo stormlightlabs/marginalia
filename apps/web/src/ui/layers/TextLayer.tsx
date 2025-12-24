@@ -1,5 +1,6 @@
 import type { PDFPageProxy } from "pdfjs-dist";
 import type { PageViewport } from "pdfjs-dist/types/src/display/display_utils";
+import { renderTextLayer } from "pdfstorm-adapter";
 import { useEffect, useRef } from "react";
 
 export function TextLayer({ page, viewport }: { page: PDFPageProxy; viewport: PageViewport }) {
@@ -8,19 +9,30 @@ export function TextLayer({ page, viewport }: { page: PDFPageProxy; viewport: Pa
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    // TODO: implement pdf.js TextLayer builder here
-    el.innerHTML = "";
+
+    let cancelled = false;
+    let cleanup: (() => void) | null = null;
+
+    (async () => {
+      try {
+        cleanup = await renderTextLayer(el, page, viewport);
+        if (cancelled && cleanup) {
+          cleanup();
+        }
+      } catch (error) {
+        if (!cancelled) {
+          console.error("Failed to render text layer:", error);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      if (cleanup) {
+        cleanup();
+      }
+    };
   }, [page, viewport]);
 
-  return (
-    <div
-      ref={ref}
-      style={{
-        position: "absolute",
-        inset: 0,
-        pointerEvents: "auto",
-        // NOTE: pdf.js text layer typically expects these:
-        transformOrigin: "0 0",
-      }} />
-  );
+  return <div ref={ref} className="text-layer" />;
 }

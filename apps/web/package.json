@@ -3,10 +3,16 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "scripts": { "dev": "vite", "build": "tsc -b && vite build", "lint": "eslint .", "preview": "vite preview" },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "lint": "eslint .",
+    "preview": "vite preview"
+  },
   "dependencies": {
     "@tailwindcss/vite": "^4.1.18",
     "pdfjs-dist": "^5.4.449",
+    "pdfstorm-adapter": "workspace:*",
     "pdfstorm-core": "workspace:*",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
@@ -14,8 +20,12 @@
     "wouter": "^3.9.0"
   },
   "devDependencies": {
+    "@egoist/tailwindcss-icons": "^1.9.0",
     "@eslint/js": "^9.39.1",
+    "@iconify-json/bi": "^1.2.7",
+    "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.1",
+    "@testing-library/user-event": "^14.6.1",
     "@types/node": "^24.10.1",
     "@types/react": "^19.2.5",
     "@types/react-dom": "^19.2.3",
@@ -30,5 +40,9 @@
     "vite": "npm:rolldown-vite@7.2.5",
     "vitest": "^4.0.16"
   },
-  "pnpm": { "overrides": { "vite": "npm:rolldown-vite@7.2.5" } }
+  "pnpm": {
+    "overrides": {
+      "vite": "npm:rolldown-vite@7.2.5"
+    }
+  }
 }

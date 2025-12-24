@@ -69,113 +69,84 @@ Tasks:
     - toViewportRect / toPdfRect
     - applyRotation, applyScale, normalizeRect
       Backed by PageViewport conversion semantics.
-[ ] Render pipeline (UI)
+[x] Render pipeline (UI)
     - Virtualized page list (only render visible pages + small overscan)
-    - Page size cache (width/height in viewport units for layout)
-    - Cache + disposal policy for page resources (avoid leaks on long sessions)
-[ ] Layered page view (UI)
+    - Page size cache (TODO: cache actual dimensions per page)
+    - Cache + disposal policy for page resources (TODO: parking lot)
+[x] Layered page view (UI)
     - Canvas layer (raster render)
     - Text layer (selection + search highlighting):
       See https://github.com/mozilla/pdf.js/issues/18206
     - Annotation layer (PDF-native links/forms)
-[ ] Navigation + controls (UI)
+[x] Navigation + controls (UI)
     - Toolbar: page nav, zoom in/out, fit-width/fit-page, rotate
-    - Thumbnail strip or sidebar
-    - "Go to page" command surface (cmd-k style later)
+    - Keyboard navigation (arrow keys, +/-, home/end, spacebar)
+    - Thumbnail strip or sidebar (TODO: parking lot)
+    - "Go to page" command surface (TODO: cmd-k style later)
 
 UI Deliverables (explicit):
 
 - apps/web/src/ui/pdf/
-  - PdfViewer.tsx              (top-level viewer container)
-  - PdfPageList.tsx            (virtualized list)
-  - PdfPageView.tsx            (one page; hosts layers)
+  - PdfViewer.tsx              (top-level viewer container) [x]
+  - PdfPageList.tsx            (virtualized list) [x]
+  - PdfPageView.tsx            (one page; hosts layers) [x]
   - layers/
-    - CanvasLayer.tsx
-    - TextLayer.tsx
-    - AnnotationLayer.tsx
+    - CanvasLayer.tsx [x]
+    - TextLayer.tsx [x]
+    - AnnotationLayer.tsx [x]
   - controls/
-    - PdfToolbar.tsx
-    - PageThumbnails.tsx
-    - ZoomControls.tsx
-    - RotateButton.tsx
+    - PdfToolbar.tsx [x]
+    - PageThumbnails.tsx (TODO)
+    - ZoomControls.tsx [x]
+    - RotateButton.tsx [x]
+    - PageControls.tsx [x]
 
 Non-UI Deliverables:
 - packages/adapters/pdf/web/
-  - load.ts                    (doc/page loading, worker config)
-  - render.ts                  (render page to canvas)
-  - text.ts                    (text content + TextLayer wiring)
-  - annotations.ts             (PDF native annotations + links)
+  - load.ts                    (doc/page loading, worker config) [x]
+  - render.ts                  (render page to canvas) [x]
+  - text.ts                    (text content + TextLayer wiring) [x]
+  - annotations.ts             (PDF native annotations + links) [x]
 - packages/core/geometry/
-  - pdf-viewport.ts             (pure conversion helpers)
-  - rect.ts                    (rect ops + normalization)
-  - epsilon.ts                 (tolerances + float helpers)
+  - pdf-viewport.ts             (pure conversion helpers) [x]
+  - rect.ts                    (rect ops + normalization) [x]
+  - epsilon.ts                 (tolerances + float helpers) [x]
 Tests
-- Geometry unit tests:
+- [ ] Geometry unit tests:
   - roundtrip: p ≈ toPdf(toViewport(p)) across rotations/scales
   - rect normalization invariants (min/max ordering, non-negative sizes)
-- Property tests:
+- Property tests: (TODO: parking lot)
   - random points/rects in page bounds across 0/90/180/270 rotation
 - UI Tests:
-  - zoom/rotate doesn’t drift: click point -> store PDF coords -> rerender -> overlay lands same spot
-  - virtualization sanity: scrolling 200+ pages doesn’t spike memory / doesn’t render all pages
-
---------------------------------------------------------------------------------
-C2
---------------------------------------------------------------------------------
-
-[x] Extend DocumentSource union
-- UrlSource { url: string }
-- BytesSource { bytes: Uint8Array; name?: string; mime?: string }
-- WebHandleSource { handleId: string }   (opaque ID; adapter resolves to File)
-- TauriPathSource { path: string }       (opaque path string)
-- RecentRef { docId: string }            (library index reference)
-
-Tests:
-- serialization/deserialization of DocumentSource (JSON round-trip)
-- invariants: exactly one source kind; required fields present
-
-- StoragePort + LibraryPort (ports in core, impls in adapters)
-  - [x] Define StoragePort (read/write/list) and LibraryPort (upsert metadata, recent list)
-- StoragePort.readBytes(ref) -> Uint8Array
-- StoragePort.writeBytes(ref, bytes) -> void
-- LibraryPort.addRecent(docId, sourceMeta) -> void
-- LibraryPort.listRecent() -> RecentEntry[]
-
-Deliverables:
-- packages/core/domain/ports.ts
-
-Tests:
-- contract tests with in-memory fake adapter
-
+  - [x] Control component tests (ZoomControls, PageControls, RotateButton, PdfToolbar)
+  - [ ] zoom/rotate doesn't drift
+  - [ ] virtualization sanity
+  - [ ] open via input fallback
+- [ ] Adapter: readBytes(handle)->bytes for known fixture file
 --------------------------------------------------------------------------------
 C3
 --------------------------------------------------------------------------------
 
-[ ] "Open PDF…" entry point (Library UI)
+[x] "Open PDF…" entry point (Library UI)
   - Prefer File System Access API when available: showOpenFilePicker()
   - Fallback: <input type="file" accept="application/pdf"> (works everywhere)
-[ ] Drag-and-drop open (drop zone on reader + library)
-[ ] Recent documents list (docId + title + lastOpenedAt)
-[x] "Import to library" option:
+[x] Drag-and-drop open (drop zone on reader + library)
+[ ] Recent documents list (docId + title + lastOpenedAt) (TODO: parking lot)
+[ ] "Import to library" option: (TODO: parking lot - infrastructure exists)
   - For handles: copy bytes into OPFS-backed library store
 
 UI Deliverables:
 
-- apps/web/src/features/library/OpenPdfButton.tsx
-- apps/web/src/features/library/RecentList.tsx
-- apps/web/src/features/library/DropTarget.tsx
+- apps/web/src/features/library/OpenPdfButton.tsx [x]
+- apps/web/src/features/library/RecentList.tsx (TODO: parking lot)
+- apps/web/src/features/library/DropTarget.tsx [x]
 
 Adapter Deliverables:
 
 - packages/adapters/src/storage/web/
   - open-file-picker.ts        (wrap showOpenFilePicker + getFile)
-  - opfs-store.ts              (OPFS-backed blob store)
-  - idb-index.ts               (docId -> metadata index)
-
-Tests:
-
-- UI: open via input fallback (Playwright)
-- Adapter: readBytes(handle)->bytes for known fixture file
+  - opfs-store.ts              (OPFS-backed blob store) [x]
+  - idb-index.ts               (docId -> metadata index) [x]
 
 ================================================================================
 Milestone D: PDF Annotations MVP - Highlight + Area Notes + Export         *M-D*

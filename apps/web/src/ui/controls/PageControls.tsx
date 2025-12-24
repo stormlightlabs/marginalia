@@ -1,0 +1,68 @@
+import { useState } from "react";
+
+type PageControlsProps = { currentPage: number; totalPages: number; onPageChange: (page: number) => void };
+
+export function PageControls({ currentPage, totalPages, onPageChange }: PageControlsProps) {
+  const [inputValue, setInputValue] = useState("");
+
+  const handlePrevious = () => {
+    if (currentPage > 1) {
+      onPageChange(currentPage - 1);
+    }
+  };
+
+  const handleNext = () => {
+    if (currentPage < totalPages) {
+      onPageChange(currentPage + 1);
+    }
+  };
+
+  const handleInputSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const page = parseInt(inputValue, 10);
+    if (!isNaN(page) && page >= 1 && page <= totalPages) {
+      onPageChange(page);
+      setInputValue("");
+    }
+  };
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setInputValue(e.target.value);
+  };
+
+  return (
+    <div className="flex items-center gap-2">
+      <button
+        onClick={handlePrevious}
+        disabled={currentPage <= 1}
+        className="px-3 py-1.5 bg-surface-1 text-text-1 border border-border rounded hover:bg-surface-2 disabled:opacity-50 disabled:cursor-not-allowed"
+        aria-label="Previous page">
+        �
+      </button>
+
+      <div className="flex items-center gap-2">
+        <form onSubmit={handleInputSubmit} className="flex items-center gap-1">
+          <input
+            type="number"
+            value={inputValue || currentPage}
+            onChange={handleInputChange}
+            onFocus={() => setInputValue("")}
+            onBlur={() => setInputValue("")}
+            min={1}
+            max={totalPages}
+            className="w-16 px-2 py-1 bg-surface-1 text-text-1 border border-border rounded text-sm text-center"
+            aria-label="Current page" />
+        </form>
+        <span className="text-sm text-text-2">/ {totalPages}</span>
+      </div>
+
+      <button
+        onClick={handleNext}
+        disabled={currentPage >= totalPages}
+        className="px-3 py-1.5 bg-surface-1 text-text-1 border border-border rounded hover:bg-surface-2 disabled:opacity-50 disabled:cursor-not-allowed"
+        aria-label="Next page">
+        �
+      </button>
+    </div>
+  );
+}

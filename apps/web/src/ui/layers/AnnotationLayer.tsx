@@ -1,10 +1,47 @@
 import type { PDFPageProxy } from "pdfjs-dist";
 import type { PageViewport } from "pdfjs-dist/types/src/display/display_utils";
+import { renderAnnotationLayer } from "pdfstorm-adapter";
+import { useEffect, useRef } from "react";
 
-export function AnnotationLayer(_props: { page: PDFPageProxy; viewport: PageViewport }) {
-  return (
-    <div style={{ position: "absolute", inset: 0, pointerEvents: "auto" }}>
-      {/* TODO: PDF native annotations (links/forms) */}
-    </div>
-  );
+export function AnnotationLayer({ page, viewport }: { page: PDFPageProxy; viewport: PageViewport }) {
+  const ref = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+
+    let cancelled = false;
+    let cleanup: (() => void) | null = null;
+
+    (async () => {
+      try {
+        cleanup = await renderAnnotationLayer(el, page, viewport, {
+          onLinkClick: (url) => {
+            console.log("Link clicked:", url);
+            window.open(url, "_blank", "noopener,noreferrer");
+          },
+          onDestinationClick: (dest) => {
+            console.log("Destination clicked:", dest);
+            // TODO: Implement internal navigation when we have page navigation
+          },
+        });
+        if (cancelled && cleanup) {
+          cleanup();
+        }
+      } catch (error) {
+        if (!cancelled) {
+          console.error("Failed to render annotation layer:", error);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      if (cleanup) {
+        cleanup();
+      }
+    };
+  }, [page, viewport]);
+
+  return <div ref={ref} className="annotation-layer" />;
 }
