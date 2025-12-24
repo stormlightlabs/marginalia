@@ -101,7 +101,7 @@ Tasks:
     - loadDocument(url|file|bytes) -> PdfHandle
     - loadPage(pageNum) -> PdfPageHandle
       (PDF.js examples/getting-started as baseline).
-[ ] Geometry API (core/geometry)
+[x] Geometry API (core/geometry)
     - toViewportPoint / toPdfPoint
     - toViewportRect / toPdfRect
     - applyRotation, applyScale, normalizeRect
