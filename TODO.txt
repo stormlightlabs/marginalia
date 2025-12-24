@@ -97,7 +97,7 @@ Packages:
 - apps/web/src/ui/reader/pdf/*
 
 Tasks:
-[ ] PDF.js loader + worker wiring
+[x] PDF.js loader + worker wiring
     - loadDocument(url|file|bytes) -> PdfHandle
     - loadPage(pageNum) -> PdfPageHandle
       (PDF.js examples/getting-started as baseline).
@@ -143,7 +143,7 @@ Non-UI Deliverables:
   - text.ts                    (text content + TextLayer wiring)
   - annotations.ts             (PDF native annotations + links)
 - packages/core/geometry/
-  - pdfViewport.ts             (pure conversion helpers)
+  - pdf-viewport.ts             (pure conversion helpers)
   - rect.ts                    (rect ops + normalization)
   - epsilon.ts                 (tolerances + float helpers)
 Tests
