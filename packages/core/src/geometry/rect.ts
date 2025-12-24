@@ -7,26 +7,14 @@
  * - Normalization ensures consistent min/max ordering and non-negative dimensions
  */
 
+import type { Point } from "../domain";
 import { approxEqual, EPSILON } from "./epsilon";
 
 /**
  * A rectangle in 2D space.
  * Convention: (x, y) is typically the top-left in viewport space, bottom-left in PDF space.
  */
-export interface Rect {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
-/**
- * A point in 2D space.
- */
-export interface Point {
-  x: number;
-  y: number;
-}
+export type Rect2D = { x: number; y: number; width: number; height: number };
 
 /**
  * Normalize a rectangle to ensure non-negative dimensions and consistent ordering.
@@ -38,7 +26,7 @@ export interface Point {
  * - x <= x + width
  * - y <= y + height
  */
-export function normalizeRect(rect: Rect): Rect {
+export function normalizeRect(rect: Rect2D): Rect2D {
   let { x, y, width, height } = rect;
 
   if (width < 0) {
@@ -58,7 +46,7 @@ export function normalizeRect(rect: Rect): Rect {
  * Create a rectangle from two corner points.
  * Automatically normalizes to handle any two opposite corners.
  */
-export function rectFromPoints(p1: Point, p2: Point): Rect {
+export function rectFromPoints(p1: Point, p2: Point): Rect2D {
   return normalizeRect({ x: p1.x, y: p1.y, width: p2.x - p1.x, height: p2.y - p1.y });
 }
 
@@ -67,7 +55,7 @@ export function rectFromPoints(p1: Point, p2: Point): Rect {
  * Returns: [topLeft, topRight, bottomRight, bottomLeft] in viewport convention.
  * For PDF space, interpret accordingly (bottomLeft, bottomRight, topRight, topLeft).
  */
-export function getRectCorners(rect: Rect): [Point, Point, Point, Point] {
+export function getRectCorners(rect: Rect2D): [Point, Point, Point, Point] {
   const { x, y, width, height } = rect;
   return [{ x, y }, { x: x + width, y }, { x: x + width, y: y + height }, { x, y: y + height }];
 }
@@ -75,14 +63,14 @@ export function getRectCorners(rect: Rect): [Point, Point, Point, Point] {
 /**
  * Get the center point of a rectangle.
  */
-export function getRectCenter(rect: Rect): Point {
+export function getRectCenter(rect: Rect2D): Point {
   return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
 }
 
 /**
  * Check if a point is inside a rectangle (inclusive of boundaries).
  */
-export function rectContainsPoint(rect: Rect, point: Point, epsilon = EPSILON): boolean {
+export function rectContainsPoint(rect: Rect2D, point: Point, epsilon = EPSILON): boolean {
   const normalized = normalizeRect(rect);
   return (point.x >= normalized.x - epsilon
     && point.x <= normalized.x + normalized.width + epsilon
@@ -93,7 +81,7 @@ export function rectContainsPoint(rect: Rect, point: Point, epsilon = EPSILON): 
 /**
  * Check if two rectangles intersect.
  */
-export function rectsIntersect(r1: Rect, r2: Rect, epsilon = EPSILON): boolean {
+export function rectsIntersect(r1: Rect2D, r2: Rect2D, epsilon = EPSILON): boolean {
   const a = normalizeRect(r1);
   const b = normalizeRect(r2);
 
@@ -106,7 +94,7 @@ export function rectsIntersect(r1: Rect, r2: Rect, epsilon = EPSILON): boolean {
 /**
  * Get the intersection of two rectangles, or null if they don't intersect.
  */
-export function rectIntersection(r1: Rect, r2: Rect, epsilon = EPSILON): Rect | null {
+export function rectIntersection(r1: Rect2D, r2: Rect2D, epsilon = EPSILON): Rect2D | null {
   const a = normalizeRect(r1);
   const b = normalizeRect(r2);
 
@@ -125,7 +113,7 @@ export function rectIntersection(r1: Rect, r2: Rect, epsilon = EPSILON): Rect | 
 /**
  * Get the union (bounding box) of two rectangles.
  */
-export function rectUnion(r1: Rect, r2: Rect): Rect {
+export function rectUnion(r1: Rect2D, r2: Rect2D): Rect2D {
   const a = normalizeRect(r1);
   const b = normalizeRect(r2);
 
@@ -140,7 +128,7 @@ export function rectUnion(r1: Rect, r2: Rect): Rect {
 /**
  * Scale a rectangle by a factor, keeping its center fixed.
  */
-export function scaleRect(rect: Rect, scale: number): Rect {
+export function scaleRect(rect: Rect2D, scale: number): Rect2D {
   const center = getRectCenter(rect);
   const newWidth = rect.width * scale;
   const newHeight = rect.height * scale;
@@ -152,14 +140,14 @@ export function scaleRect(rect: Rect, scale: number): Rect {
  * Expand or contract a rectangle by a margin on all sides.
  * Positive margin expands, negative contracts.
  */
-export function expandRect(rect: Rect, margin: number): Rect {
+export function expandRect(rect: Rect2D, margin: number): Rect2D {
   return { x: rect.x - margin, y: rect.y - margin, width: rect.width + 2 * margin, height: rect.height + 2 * margin };
 }
 
 /**
  * Check if two rectangles are approximately equal.
  */
-export function rectsEqual(r1: Rect, r2: Rect, epsilon = EPSILON): boolean {
+export function rectsEqual(r1: Rect2D, r2: Rect2D, epsilon = EPSILON): boolean {
   return (approxEqual(r1.x, r2.x, epsilon)
     && approxEqual(r1.y, r2.y, epsilon)
     && approxEqual(r1.width, r2.width, epsilon)
@@ -169,7 +157,7 @@ export function rectsEqual(r1: Rect, r2: Rect, epsilon = EPSILON): boolean {
 /**
  * Get the area of a rectangle.
  */
-export function getRectArea(rect: Rect): number {
+export function getRectArea(rect: Rect2D): number {
   const normalized = normalizeRect(rect);
   return normalized.width * normalized.height;
 }

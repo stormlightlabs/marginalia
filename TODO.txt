@@ -29,50 +29,13 @@ Rule: apps/web is the *only* UI. apps/desktop is a thin Tauri host that:
 Milestone A: Foundations - Domain + Markdown Notes                         *M-A*
 ================================================================================
 
-Goal:
-A mathematically-sound, portable data model where annotations + notes are stable
-across zoom/rotation and across web/desktop storage backends.
-
-- packages/core/domain.ts
-- packages/core/markdown.ts
-- packages/core/testing/fixtures.ts
-
-Tasks:
-[x] Define DocId, PdfDoc, EpubDoc, LibraryEntry
-[x] Define annotation primitives (Highlight, AreaNote, Ink, Bookmark)
-[x] Define Markdown note schema + frontmatter (anchors, links, tags)
-[x] Implement parse -> normalize -> serialize roundtrip for notes
-[x] Fixture set: "notes", "annotations", "library"
-
-Deliverables:
-- [x] packages/core/domain.ts
-- [x] packages/core/markdown.ts
-- [x] packages/core/testing/fixtures.ts
-
-Tests:
-- [x] Roundtrip: note.md -> ast -> note.md (stable)
-- [x] Schema validation (bad frontmatter rejects with actionable error)
+Domain model & markdown parsing
 
 ================================================================================
 Milestone B: Core Store - Commands + History + Determinism                 *M-B*
 ================================================================================
 
-Goal:
-A replayable command log that makes undo/redo and batch jobs reliable.
-
-Tasks:
-[x] Zustand vanilla store slices: library, viewer, annotations, notes, jobs
-[x] Command model: Apply(command)->newState (pure)
-[x] History: undo/redo as inverse commands or snapshots + diffs
-[x] Serialization: persist minimal state + command log where useful
-
-Deliverables:
-- [x] packages/core/store/{state,commands,history}.ts
-
-Tests:
-- [x] Replay determinism: apply(cmds, s0) == sN
-- [x] Fuzz: random command sequences preserve invariants (no dangling note
-      links, etc.)
+A replayable, zustand powered command log.
 
 ================================================================================
 Milestone C: PDF Engine -  PDF.js Rendering + Coordinate Correctness       *M-C*
@@ -157,8 +120,10 @@ Tests
   - virtualization sanity: scrolling 200+ pages doesn’t spike memory / doesn’t render all pages
 
 --------------------------------------------------------------------------------
+C2
+--------------------------------------------------------------------------------
 
-[ ] Extend DocumentSource union
+[x] Extend DocumentSource union
 - UrlSource { url: string }
 - BytesSource { bytes: Uint8Array; name?: string; mime?: string }
 - WebHandleSource { handleId: string }   (opaque ID; adapter resolves to File)
@@ -170,7 +135,7 @@ Tests:
 - invariants: exactly one source kind; required fields present
 
 - StoragePort + LibraryPort (ports in core, impls in adapters)
-  - [ ] Define StoragePort (read/write/list) and LibraryPort (upsert metadata, recent list)
+  - [x] Define StoragePort (read/write/list) and LibraryPort (upsert metadata, recent list)
 - StoragePort.readBytes(ref) -> Uint8Array
 - StoragePort.writeBytes(ref, bytes) -> void
 - LibraryPort.addRecent(docId, sourceMeta) -> void
@@ -183,13 +148,15 @@ Tests:
 - contract tests with in-memory fake adapter
 
 --------------------------------------------------------------------------------
+C3
+--------------------------------------------------------------------------------
 
 [ ] "Open PDF…" entry point (Library UI)
   - Prefer File System Access API when available: showOpenFilePicker()
   - Fallback: <input type="file" accept="application/pdf"> (works everywhere)
 [ ] Drag-and-drop open (drop zone on reader + library)
 [ ] Recent documents list (docId + title + lastOpenedAt)
-[ ] "Import to library" option:
+[x] "Import to library" option:
   - For handles: copy bytes into OPFS-backed library store
 
 UI Deliverables:
@@ -200,7 +167,7 @@ UI Deliverables:
 
 Adapter Deliverables:
 
-- packages/adapters/storage/web.ts
+- packages/adapters/src/storage/web/
   - open-file-picker.ts        (wrap showOpenFilePicker + getFile)
   - opfs-store.ts              (OPFS-backed blob store)
   - idb-index.ts               (docId -> metadata index)

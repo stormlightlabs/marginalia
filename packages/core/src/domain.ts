@@ -7,7 +7,11 @@
  *
  * Format: uuid v4 for consistency and collision resistance
  */
-export type DocId = string;
+export type DocId = string & { readonly __brand: "DocId" };
+
+export function docId(s: string): DocId {
+  return s as DocId;
+}
 
 /**
  * Supported document formats
@@ -16,14 +20,18 @@ export type DocumentKind = "pdf" | "epub";
 
 /**
  * Source reference for a document
- * - file-handle: Web File System Access API handle (serializable)
- * - tauri-path: Desktop absolute file path
- * - url: Remote document URL (for future web support)
+ * - url: Remote document URL
+ * - bytes: In-memory document bytes with optional metadata
+ * - web-handle: Web File System Access API handle (opaque ID resolved by adapter)
+ * - tauri-path: Desktop absolute file path (opaque path string)
+ * - recent-ref: Reference to document in library index
  */
-export type DocumentSource = { type: "file-handle"; handle: string } | { type: "tauri-path"; path: string } | {
-  type: "url";
-  url: string;
-};
+export type DocumentSource =
+  | { type: "url"; url: string }
+  | { type: "bytes"; bytes: Uint8Array; name?: string; mime?: string }
+  | { type: "web-handle"; handleId: string }
+  | { type: "tauri-path"; path: string }
+  | { type: "recent-ref"; docId: string };
 
 /**
  * Document metadata
@@ -243,4 +251,49 @@ export function isPDFLocation(location: DocumentLocation): location is PDFLocati
 
 export function isEPUBLocation(location: DocumentLocation): location is EPUBLocation {
   return location.type === "epub";
+}
+
+/**
+ * Type guards for DocumentSource variants
+ */
+export function isUrlSource(source: DocumentSource): source is { type: "url"; url: string } {
+  return source.type === "url";
+}
+
+export function isBytesSource(
+  source: DocumentSource,
+): source is { type: "bytes"; bytes: Uint8Array; name?: string; mime?: string } {
+  return source.type === "bytes";
+}
+
+export function isWebHandleSource(source: DocumentSource): source is { type: "web-handle"; handleId: string } {
+  return source.type === "web-handle";
+}
+
+export function isTauriPathSource(source: DocumentSource): source is { type: "tauri-path"; path: string } {
+  return source.type === "tauri-path";
+}
+
+export function isRecentRefSource(source: DocumentSource): source is { type: "recent-ref"; docId: string } {
+  return source.type === "recent-ref";
+}
+
+/**
+ * Validates a DocumentSource has exactly one source kind with required fields
+ */
+export function isValidDocumentSource(source: DocumentSource): boolean {
+  switch (source.type) {
+    case "url":
+      return typeof source.url === "string" && source.url.length > 0;
+    case "bytes":
+      return source.bytes instanceof Uint8Array && source.bytes.length > 0;
+    case "web-handle":
+      return typeof source.handleId === "string" && source.handleId.length > 0;
+    case "tauri-path":
+      return typeof source.path === "string" && source.path.length > 0;
+    case "recent-ref":
+      return typeof source.docId === "string" && source.docId.length > 0;
+    default:
+      return false;
+  }
 }

@@ -30,8 +30,9 @@
  * - tx, ty: translation offsets
  */
 
+import type { Point } from "../domain";
 import { EPSILON } from "./epsilon";
-import { normalizeRect, type Point, type Rect } from "./rect";
+import { normalizeRect, type Rect2D } from "./rect";
 
 /**
  * A viewport transform, compatible with PDF.js PageViewport.
@@ -131,7 +132,7 @@ export function toPdfPoint(point: Point, viewport: ViewportTransform): Point {
  * @param viewport - Viewport transform
  * @returns Rectangle in viewport space (normalized)
  */
-export function toViewportRect(rect: Rect, viewport: ViewportTransform): Rect {
+export function toViewportRect(rect: Rect2D, viewport: ViewportTransform): Rect2D {
   const { x, y, width, height } = normalizeRect(rect);
 
   const corners: Point[] = [{ x, y }, { x: x + width, y }, { x: x + width, y: y + height }, { x, y: y + height }];
@@ -159,7 +160,7 @@ export function toViewportRect(rect: Rect, viewport: ViewportTransform): Rect {
  * @param viewport - Viewport transform
  * @returns Rectangle in PDF space (normalized)
  */
-export function toPdfRect(rect: Rect, viewport: ViewportTransform): Rect {
+export function toPdfRect(rect: Rect2D, viewport: ViewportTransform): Rect2D {
   const { x, y, width, height } = normalizeRect(rect);
   const corners: Point[] = [{ x, y }, { x: x + width, y }, { x: x + width, y: y + height }, { x, y: y + height }];
   const pdfCorners = corners.map(corner => toPdfPoint(corner, viewport));
