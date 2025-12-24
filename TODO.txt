@@ -45,13 +45,11 @@ Tasks:
 [x] Fixture set: "notes", "annotations", "library"
 
 Deliverables:
-
 - [x] packages/core/domain.ts
 - [x] packages/core/markdown.ts
 - [x] packages/core/testing/fixtures.ts
 
 Tests:
-
 - [x] Roundtrip: note.md -> ast -> note.md (stable)
 - [x] Schema validation (bad frontmatter rejects with actionable error)
 
@@ -63,59 +61,100 @@ Goal:
 A replayable command log that makes undo/redo and batch jobs reliable.
 
 Tasks:
-[ ] Zustand vanilla store slices: library, viewer, annotations, notes, jobs
-[ ] Command model: Apply(command)->newState (pure)
-[ ] History: undo/redo as inverse commands or snapshots + diffs
-[ ] Serialization: persist minimal state + command log where useful
+[x] Zustand vanilla store slices: library, viewer, annotations, notes, jobs
+[x] Command model: Apply(command)->newState (pure)
+[x] History: undo/redo as inverse commands or snapshots + diffs
+[x] Serialization: persist minimal state + command log where useful
 
 Deliverables:
-
-- [ ] packages/core/store/{state,commands,history}.ts
+- [x] packages/core/store/{state,commands,history}.ts
 
 Tests:
-
-- [ ] Replay determinism: apply(cmds, s0) == sN
-- [ ] Fuzz: random command sequences preserve invariants (no dangling note
+- [x] Replay determinism: apply(cmds, s0) == sN
+- [x] Fuzz: random command sequences preserve invariants (no dangling note
       links, etc.)
 
 ================================================================================
-Milestone C: PDF Engine - PDF.js Rendering + Coordinate Correctness        *M-C*
+Milestone C: PDF Engine -  PDF.js Rendering + Coordinate Correctness       *M-C*
 ================================================================================
 
 Goal:
-Render PDFs and provide a single, tested conversion layer between viewport space
-(pixels) and PDF page space (points).
+Render PDFs with a layered UI (canvas/text/annotation overlays) and provide a
+single, tested conversion layer between viewport space and PDF page space.
 
-Why:
-PDF.js exposes viewport conversion helpers; correctness hinges on using them
-consistently and testing zoom/rotation.
+Notes:
+
+- Use PDF.js PageViewport conversions for point/rect mapping.
+- Treat text layer APIs as moving: recent pdfjs-dist versions warn about
+  deprecated `renderTextLayer` in favor of `TextLayer`.
+- Performance rule-of-thumb: don’t render “all the pages” at once; virtualize.
 
 Packages:
 
-- packages/adapters/pdfjs-web/*
+- packages/adapters/pdf/web/*
 - packages/core/geometry/*
 - apps/web/src/features/pdf/*
+- apps/web/src/ui/reader/pdf/*
 
 Tasks:
-[ ] PDF.js loader + worker setup
-[ ] Render pipeline: visible-page virtualization
-[ ] Geometry API built on PageViewport:
-- toViewportPoint / toPdfPoint
-- toViewportRect / toPdfRect
-[ ] Rotation support (0/90/180/270) via viewport cloning
-[ ] Regression harness for zoom edge cases (CSS zoom / high scale)
-motivated by real-world issues in pdf.js trackers.
+[ ] PDF.js loader + worker wiring
+    - loadDocument(url|file|bytes) -> PdfHandle
+    - loadPage(pageNum) -> PdfPageHandle
+      (PDF.js examples/getting-started as baseline).
+[ ] Geometry API (core/geometry)
+    - toViewportPoint / toPdfPoint
+    - toViewportRect / toPdfRect
+    - applyRotation, applyScale, normalizeRect
+      Backed by PageViewport conversion semantics.
+[ ] Render pipeline (UI)
+    - Virtualized page list (only render visible pages + small overscan)
+    - Page size cache (width/height in viewport units for layout)
+    - Cache + disposal policy for page resources (avoid leaks on long sessions)
+[ ] Layered page view (UI)
+    - Canvas layer (raster render)
+    - Text layer (selection + search highlighting)
+    - Annotation layer (PDF-native links/forms)
+      (Text layer API changes noted above).
+[ ] Navigation + controls (UI)
+    - Toolbar: page nav, zoom in/out, fit-width/fit-page, rotate
+    - Thumbnail strip or sidebar (optional but recommended early)
+    - "Go to page" command surface (cmd-k style later)
 
-Deliverables:
+UI Deliverables (explicit):
 
-- packages/core/geometry/pdf-viewport.ts
-- packages/adapters/pdf/{load,render,text-layer}.ts
+- apps/web/src/ui/reader/pdf/
+  - PdfViewer.tsx              (top-level viewer container)
+  - PdfPageList.tsx            (virtualized list)
+  - PdfPageView.tsx            (one page; hosts layers)
+  - layers/
+    - CanvasLayer.tsx
+    - TextLayer.tsx
+    - AnnotationLayer.tsx
+  - controls/
+    - PdfToolbar.tsx
+    - PageThumbnails.tsx
+    - ZoomControls.tsx
+    - RotateButton.tsx
 
-Tests:
-
-- Roundtrip epsilon: p == toPdf(toViewport(p))
-- Property tests: random points in bounds, all rotations
-- UI e2e: click at (x,y) -> stored PDF point -> re-render -> same screen pos
+Non-UI Deliverables:
+- packages/adapters/pdf/web/
+  - load.ts                    (doc/page loading, worker config)
+  - render.ts                  (render page to canvas)
+  - text.ts                    (text content + TextLayer wiring)
+  - annotations.ts             (PDF native annotations + links)
+- packages/core/geometry/
+  - pdfViewport.ts             (pure conversion helpers)
+  - rect.ts                    (rect ops + normalization)
+  - epsilon.ts                 (tolerances + float helpers)
+Tests
+- Geometry unit tests:
+  - roundtrip: p ≈ toPdf(toViewport(p)) across rotations/scales
+  - rect normalization invariants (min/max ordering, non-negative sizes)
+- Property tests:
+  - random points/rects in page bounds across 0/90/180/270 rotation
+- UI Tests:
+  - zoom/rotate doesn’t drift: click point -> store PDF coords -> rerender -> overlay lands same spot
+  - virtualization sanity: scrolling 200+ pages doesn’t spike memory / doesn’t render all pages
 
 ================================================================================
 Milestone D: PDF Annotations MVP - Highlight + Area Notes + Export         *M-D*

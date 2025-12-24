@@ -6,13 +6,23 @@
   "author": "Author Name <author.name@mail.com>",
   "license": "MIT",
   "homepage": "https://github.com/author/library#readme",
-  "repository": { "type": "git", "url": "git+https://github.com/author/library.git" },
-  "bugs": { "url": "https://github.com/author/library/issues" },
-  "exports": { ".": "./dist/index.mjs", "./package.json": "./package.json" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/author/library.git"
+  },
+  "bugs": {
+    "url": "https://github.com/author/library/issues"
+  },
+  "exports": {
+    ".": "./dist/index.mjs",
+    "./package.json": "./package.json"
+  },
   "main": "./dist/index.mjs",
   "module": "./dist/index.mjs",
   "types": "./dist/index.d.mts",
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsdown",
     "dev": "tsdown --watch",
@@ -28,7 +38,8 @@
     "unified": "^11.0.5",
     "uuid": "^13.0.0",
     "vfile": "^6.0.3",
-    "yaml": "^2.8.2"
+    "yaml": "^2.8.2",
+    "zustand": "^5.0.9"
   },
   "devDependencies": {
     "@types/mdast": "^4.0.4",
