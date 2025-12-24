@@ -1,429 +1,439 @@
 ================================================================================
-PDF + EPUB Reader / Annotator  Roadmap                          *reader-roadmap*
+PDF/EPUB Reader + Annotator Roadmap
 ================================================================================
 
-Goal
-Build a local-first PDF + EPUB reader with *precise, testable* annotation
-geometry, Markdown-first notes, and an optional knowledge-graph view powered by
-xyflow/React Flow.
+Sources used for parity + correctness anchors:
 
-Core stack assumptions
-
-- Web: React + Zustand + PDF.js (`pdfjs-dist`) + xyflow/React Flow
-- Desktop: Tauri (Rust shell) + the same React UI bundle + file system access
-- Notes: Markdown files (portable), with a small sidecar index for fast lookup
-
-================================================================================
-Architecture Snapshot (shared across Web + Desktop)                *reader-arch*
-================================================================================
-
-"Core owns truth"
-
-- UI is a projection of state.
-- Adapters only translate: PDF.js <-> core geometry, filesystem <-> core notes.
-- Every annotation is representable in a stable document coordinate system
-  (page space), independent of zoom/rotation.
-
-Mathematical correctness focus
-
-- Treat coordinate conversion as a *bijective mapping* between:
-  (A) PDF page coords (origin bottom-left) and
-  (B) viewport/canvas coords (origin top-left) and test round-trips via PDF.js
-  viewport helpers.
-- Regression tests specifically for "same point, different zoom" bugs (a classic
-  failure mode).
+- Smallpdf "PDF Tools / 30+ tools" and tool categories (Organize, Convert,
+  Compress, OCR, Sign, Protect/Unlock, etc.).
+- Smallpdf desktop marketing mentions batch tools + offline suite (useful parity
+  target).
+- PDF.js viewport coordinate conversion helpers
+  (convertToViewportPoint/Rectangle and convertToPdfPoint).
+- PDF.js "annotation layer + zoom" pitfalls (motivates regression tests).
+- Tauri v2 build/dev wiring (devUrl/beforeDevCommand,
+  frontendDist/beforeBuildCommand).
+- perfect-freehand `getStroke` API + options types
 
 ================================================================================
-Milestone A: Product Definition + Data Model                               *M-A*
+Monorepo contract
 ================================================================================
 
-[A1] Define "document library" model
+Rule: apps/web is the *only* UI. apps/desktop is a thin Tauri host that:
 
-- DocId, kind: pdf|epub
-- source: file-handle / tauri-path
-- metadata: title, authors, cover, lastOpenedAt
-
-[A2] Define annotation primitives (core/domain)
-
-- Highlight: { page, quadPoints[] | rects[], color, quotedText? }
-- Area note: { page, rect, noteId }
-- Ink: { page, strokes: [ {points[]}, ... ] }
-- Bookmark: { loc (page+xy or epub cfi), label? }
-
-[A3] Define Markdown note schema
-
-- notes/{noteId}.md
-- YAML frontmatter:
-  id, created_at, updated_at
-  links: [noteId...]
-  anchors: [{ docId, page?, rect?, epubCfi? }]
-- Body: user-authored Markdown
-
-Deliverables
-
-- /packages/core/domain.ts (types + invariants)
-- JSON fixtures for each annotation type
-- Markdown note examples + parser tests
+- dev: loads the web dev server via devUrl
+- prod: loads the built web bundle from frontendDist
+  This is the canonical Tauri workflow.
 
 ================================================================================
-Milestone B: Core Store + Command Model (Zustand Vanilla)                  *M-B*
+Milestone A: Foundations - Domain + Markdown Notes                         *M-A*
 ================================================================================
 
-[B1] Store modules (separate slices; composed)
+Goal:
+A mathematically-sound, portable data model where annotations + notes are stable
+across zoom/rotation and across web/desktop storage backends.
 
-- DocumentState: currentDocId, open docs, page count, rotation, zoom
-- ViewState: selection, tool (pan/highlight/ink/note), hover
-- AnnotationState: byDocId -> byPage -> annotations[]
-- NotesState: note index, backlinks, graph layout cache
-- HistoryState: undo/redo stacks (command-based)
+- packages/core/domain.ts
+- packages/core/markdown.ts
+- packages/core/testing/fixtures.ts
 
-[B2] Commands (pure, replayable)
+Tasks:
+[x] Define DocId, PdfDoc, EpubDoc, LibraryEntry
+[x] Define annotation primitives (Highlight, AreaNote, Ink, Bookmark)
+[x] Define Markdown note schema + frontmatter (anchors, links, tags)
+[x] Implement parse -> normalize -> serialize roundtrip for notes
+[x] Fixture set: "notes", "annotations", "library"
 
-- AddAnnotation, UpdateAnnotation, DeleteAnnotation
-- CreateNote, UpdateNote, LinkNotes, UnlinkNotes
-- SetViewport (zoom/rotate), SetSelection
+Deliverables:
 
-[B3] Persistence middleware boundaries
+- [x] packages/core/domain.ts
+- [x] packages/core/markdown.ts
+- [x] packages/core/testing/fixtures.ts
 
-- Keep Zustand persist for lightweight UI prefs; store docs/notes via adapters.
+Tests:
 
-Deliverables
-
-- /packages/core/store.ts with action tests
-- command replay tests: "apply(commands) == expected state"
-
-================================================================================
-Milestone C: PDF Rendering (PDF.js) + Viewport Math                        *M-C*
-================================================================================
-
-[C1] Minimal PDF viewer (no annotations yet)
-
-- Load via `pdfjs-dist` and render page canvas(s)
-- Worker configured correctly; documented setup
-
-[C2] Layer model (match PDF.js mental model)
-
-- Canvas layer (raster)
-- Text layer (selection/search)
-- Annotation layer (PDF-native links/forms)
-  PDF.js layering overview is commonly taught in the ecosystem; keep
-  implementation modular and swappable.
-
-[C3] Coordinate conversion API (core/geometry)
-
-- toViewportPoint(pdfPoint) / toPdfPoint(viewportPoint)
-- toViewportRect(pdfRect) / toPdfRect(viewportRect)
-- Backed by PDF.js PageViewport conversion semantics.
-
-[C4] Correctness test suite
-
-- Round-trip invariants:
-  p == toPdf(toViewport(p)) within epsilon
-- Zoom invariants:
-  clicking "same visual point" maps to the same PDF point after scale change
-- Rotation invariants: 0/90/180/270 degrees
-- Property-based tests over random points in page bounds
-
-Deliverables
-
-- /packages/adapters/pdf.ts
-- /packages/core/geometry.ts with heavy tests and fixtures
-
-==============================================================================
-Milestone D: PDF Annotations MVP (Highlight + Area Notes)                     *M-D*
-===================================================================================
-
-[D1] Text selection -> highlight
-
-- Capture selection rects/quads from text layer
-- Store in PDF page space, not CSS pixels
-- Render highlight overlay in viewport space from stored PDF coords
-
-[D2] Area note tool (drag rectangle)
-
-- Rubber-band selection drawn in viewport
-- Convert to PDF rect via viewport conversion
-- Auto-create a Markdown note and link it
-
-[D3] Annotation list + navigation
-
-- Sidebar list grouped by page
-- Click jumps to location
-
-Deliverables
-
-- end-to-end tests that create + persist + reload annotations
-- visual regression tests (Playwright) for highlight placement
+- [x] Roundtrip: note.md -> ast -> note.md (stable)
+- [x] Schema validation (bad frontmatter rejects with actionable error)
 
 ================================================================================
-Milestone E: EPUB Reader MVP (epub.js) + Anchoring                         *M-E*
+Milestone B: Core Store - Commands + History + Determinism                 *M-B*
 ================================================================================
 
-[E1] EPUB rendering (epub.js)
+Goal:
+A replayable command log that makes undo/redo and batch jobs reliable.
 
-- Open .epub, paginate/scroll
-- Basic theming (font size, line height)
+Tasks:
+[ ] Zustand vanilla store slices: library, viewer, annotations, notes, jobs
+[ ] Command model: Apply(command)->newState (pure)
+[ ] History: undo/redo as inverse commands or snapshots + diffs
+[ ] Serialization: persist minimal state + command log where useful
 
-[E2] Anchors for EPUB
+Deliverables:
 
-- Use EPUB CFI (or equivalent) as the stable "location"
-- Notes link to { docId, epubCfi }
+- [ ] packages/core/store/{state,commands,history}.ts
 
-[E3] Highlights (optional in MVP, but plan now)
+Tests:
 
-- Store ranges by CFI + quote snippet + surrounding context
+- [ ] Replay determinism: apply(cmds, s0) == sN
+- [ ] Fuzz: random command sequences preserve invariants (no dangling note
+      links, etc.)
 
-Deliverables
+================================================================================
+Milestone C: PDF Engine - PDF.js Rendering + Coordinate Correctness        *M-C*
+================================================================================
 
-- Epub.tsx
-- anchor round-trip tests: "go to anchor => same chapter/offset"
+Goal:
+Render PDFs and provide a single, tested conversion layer between viewport space
+(pixels) and PDF page space (points).
 
-==============================================================================
-Milestone F: Markdown Vault + Search                                          *M-F*
-===================================================================================
+Why:
+PDF.js exposes viewport conversion helpers; correctness hinges on using them
+consistently and testing zoom/rotation.
 
-[F1] Markdown vault contract
+Packages:
 
-- Deterministic filenames (noteId.md)
-- Strict frontmatter schema validation
-- Migration version field (prepare for evolution)
+- packages/adapters/pdfjs-web/*
+- packages/core/geometry/*
+- apps/web/src/features/pdf/*
 
-[F2] Search
+Tasks:
+[ ] PDF.js loader + worker setup
+[ ] Render pipeline: visible-page virtualization
+[ ] Geometry API built on PageViewport:
+- toViewportPoint / toPdfPoint
+- toViewportRect / toPdfRect
+[ ] Rotation support (0/90/180/270) via viewport cloning
+[ ] Regression harness for zoom edge cases (CSS zoom / high scale)
+motivated by real-world issues in pdf.js trackers.
 
-- Simple: ripgrep-like indexing (title + body + quotedText)
-- Web: build an index in OPFS/IndexedDB
-- Desktop: index in app data dir
+Deliverables:
 
-Web storage note
+- packages/core/geometry/pdf-viewport.ts
+- packages/adapters/pdf/{load,render,text-layer}.ts
 
-- If you want "real files" on web, consider File System Access API; for private,
-  performant storage consider OPFS.
+Tests:
 
-Deliverables
+- Roundtrip epsilon: p == toPdf(toViewport(p))
+- Property tests: random points in bounds, all rotations
+- UI e2e: click at (x,y) -> stored PDF point -> re-render -> same screen pos
 
-- note parser + serializer + schema tests
-- query tests with fixed fixtures
+================================================================================
+Milestone D: PDF Annotations MVP - Highlight + Area Notes + Export         *M-D*
+================================================================================
+
+Goal:
+Baseline reader/annotator with Markdown-linked notes.
+
+Packages:
+
+- apps/web/src/features/annotator/*
+- packages/core/domain.ts
+- packages/core/geometry/*
+- packages/core/markdown.ts
+
+Tasks:
+[ ] Text highlight from selection (store in PDF page coords)
+[ ] Area note (drag rectangle) -> create note.md + anchor
+[ ] Sidebar: annotations grouped by page; click to navigate
+[ ] Export: notes folder + annotations.json
+
+Tests:
+
+- Visual regression: highlights align after zoom/rotate
+- Persistence: reload produces byte-identical note frontmatter ordering
+
+================================================================================
+Milestone E: EPUB Engine - Rendering + Anchors                             *M-E*
+================================================================================
+
+Goal:
+EPUB reader with stable anchors (CFI or equivalent), linked to Markdown notes.
+
+Packages:
+
+- packages/adapters/epub/*
+- apps/web/src/features/epub/*
+- packages/core/domain.ts
+
+Tasks:
+[ ] EPUB open/render
+[ ] Anchor model (docId + CFI)
+[ ] "Create note at location" parity with PDF
+
+Tests:
+
+- Anchor roundtrip: goTo(anchor) lands in same spine+offset
+
+================================================================================
+Milestone F: Markdown Vault + Index + Search                               *M-F*
+================================================================================
+
+Goal:
+Notes are files (portable). App maintains an index for fast search.
+
+Packages:
+
+- packages/adapters/storage/web.ts*
+- packages/adapters/storage/desktop.ts
+- packages/core/markdown.ts
+- apps/web/src/features/notes/*
+
+Tasks:
+[ ] StoragePort: read/write/list/watch (web + tauri impls)
+[ ] Incremental index: title/body/quotedText + anchors
+[ ] Full-text search UI
+
+Tests:
+
+- Index correctness vs fixture corpus
+- Storage contract tests shared across adapters
 
 ================================================================================
 Milestone G: Graph View (xyflow/React Flow)                                *M-G*
 ================================================================================
 
-[G1] Graph model
+Goal:
+Notes as nodes, links/anchors as edges; jump between graph and document.
 
-- Nodes: notes (and optionally doc anchors)
-- Edges: explicit note links + "shared anchor" relationships
+Packages:
 
-[G2] React Flow integration
+- apps/web/src/ui/graph/*
+- packages/core/domain.ts
 
-- Use the officially documented Zustand approach; align your store patterns
-  with how React Flow expects nodes/edges updates.
+Tasks:
+[ ] Graph projection from notes index
+[ ] Node click: open note; Alt-click: jump to anchor
+[ ] Persist graph layout per workspace
 
-[G3] UX contracts
+Tests:
 
-- Click node => open note
-- Alt-click => jump to linked anchor in PDF/EPUB
-- Layout: start simple (grid), later add force-directed
-
-Deliverables
-
-- Graph.tsx
-- graph serialization tests (stable IDs, stable edges)
+- Stable node IDs across reload
+- No duplicate edges for same relation
 
 ================================================================================
-Milestone H: Desktop (Tauri) Parity + Secure File Access                   *M-H*
+Milestone H: Organize - Merge / Split / Rotate / Delete / Reorder          *M-H*
 ================================================================================
 
-[H1] File open + library management
+Parity targets:
 
-- Open PDF/EPUB from OS picker, copy/import into app library
-- Reveal in file explorer (quality-of-life)
+- Merge, Split, Rotate, Delete pages (Smallpdf core "Organize" set).
 
-[H2] Markdown vault on disk
+Packages:
 
-- Use Tauri FS plugin with scoped permissions
-- Keep scopes minimal and explicit (Tauri permissions model).
-- FS plugin API:
+- apps/web/src/features/organize/*
+- packages/core/domain/pages.ts
+- packages/core/testing/fixtures/pdf/*
 
-[H3] Security posture (explicit)
+Tasks:
+[ ] Page thumbnail grid + multi-select
+[ ] Reorder (drag), rotate per-page, delete
+[ ] Merge: N docs -> 1 (preserve metadata best-effort)
+[ ] Split: ranges, extract, "each page to pdf"
+[ ] Deterministic output naming + job logs
 
-- Adopt Tauri security guidance (CSP, capabilities/isolation where relevant).
+Tests:
 
-Deliverables
-
-- /packages/adapters/desktop.ts
-- "capabilities" config documented + tested via smoke tests
-
-================================================================================
-Milestone I: Testing, QA, and Performance Hardening                        *M-I*
-================================================================================
-
-[I1] Test pyramid (enforced in CI)
-
-- Core/domain + geometry: unit + property tests (highest volume)
-- Store/commands: determinism + replay tests
-- Adapters: contract tests with fixtures
-- UI: Playwright flows + visual regressions for annotation placement
-
-[I2] Performance targets
-
-- PDF render: only render visible pages (virtualization)
-- Annotation overlays: batch draw, avoid per-rect React reflow
-- Search indexing: incremental updates
-
-[I3] Known "sharp edges" to cover with tests
-
-- zoom/rotation coordinate drift bugs (track as regression suite)
-- PDF origin differences (bottom-left vs top-left) and y-flip handling
+- Golden PDFs (hash by content streams where stable)
+- Invariants: page count/order/rotation after ops
 
 ================================================================================
-Milestone J: Polishing (Export, Share, Sync)                               *M-J*
+Milestone I: Convert - PDF <-> Office, PDF <-> Images                      *M-I*
 ================================================================================
 
-[J1] Export
+Parity targets:
+Smallpdf highlights PDF conversion to/from Office and images.
 
-- Export notes as a folder of Markdown
-- Export annotations as JSON (portable) + option to embed in Markdown
+Tasks:
+[ ] PDF -> images (per-page raster export)
+[ ] Images -> PDF (layout presets)
+[ ] PDF -> DOCX/PPTX/XLSX (if you implement locally, scope carefully)
+[ ] Office -> PDF (desktop-first may be more feasible)
 
-[J2] Documented plugin points
+Tests:
 
-- custom renderers (highlight styles)
-- custom note frontmatter extensions
-- alternative storage backends (web)
+- Fixture corpus: tables, fonts, scanned pages
+- Regression: output opens in 3+ viewers without warnings
 
-[J3] Sync
-
-- Desktop: sync vault with user’s preferred tool (git/syncthing)
-- Web: user-driven export/import via FS Access API
-
-================================================================================
-Milestone K: Organize PDFs (pages as a first-class data type)              *M-K*
-================================================================================
-
-Goal: everything that rearranges pages, losslessly.
-
-- Merge PDFs (N inputs -> 1 output).
-- Split PDFs (ranges, single pages, "extract to files").
-- Delete pages (thumbnail UI + multi-select + apply).
-- Rotate pages + reorder pages (drag/drop organizer).
-  Tests:
-  - golden output PDFs for merge/split/delete/rotate
-  - property tests: page count, page order invariants, rotation invariants
+"Office conversion" is the hardest to do locally with high fidelity. If you
+want strict offline parity, treat it as a later sub-track with explicit
+quality tiers.
 
 ================================================================================
-Milestone L: Convert (PDF <-> Office <-> Images)                           *M-L*
+Milestone J: Compress - Basic + Strong                                     *M-J*
 ================================================================================
 
-Goal: match the "converter hub" class of tools.
+Parity targets:
+Basic + strong compression positioning mirrors Smallpdf desktop messaging.
 
-- PDF Converter umbrella: PDF <-> Word/Excel/PPT, PDF <-> Images.
-- JPG/PNG/etc -> PDF with layout controls (margins/orientation).
-- PDF -> JPG (pages as images; plus "extract embedded images").
-  Tests:
+Tasks:
+[ ] Profile: Basic (safe downsample, keep text crisp)
+[ ] Profile: Strong (aggressive image recompress, optional DPI cap)
+[ ] Preflight: estimate savings + preview before apply
 
-  - fixture corpus (fonts, images, tables) + snapshot comparisons (where feasible)
-  - metadata preservation tests (title/author where applicable)
+Tests:
 
-================================================================================
-Milestone M: Compress                                                      *M-M*
-================================================================================
-
-Goal: size reduction with predictable tradeoffs.
-
-- Basic compression profile (fast, safe defaults).
-- "Strong" profile (aggressive downsampling / recompression).
-  Tests:
-
-  - size reduction thresholds per fixture class
-  - visual regression for image-heavy PDFs
+- Size reduction thresholds per fixture class
+- Visual regression for image-heavy docs
 
 ================================================================================
-Milestone N: OCR (make scans searchable)                                   *M-N*
-================================================================================
-Goal: searchable text layer added to scanned PDFs.
-
-- OCR tool: "make text in scans searchable".
-- Persist OCR text as a searchable index that also links back to page anchors.
-  Tests:
-
-  - OCR golden text for a fixed scan set
-  - search correctness + anchor alignment tests
-
-================================================================================
-Milestone O: Edit + Annotate parity (beyond notes)                         *M-O*
-================================================================================
-Goal: "edit PDF" and "annotate PDF" as Smallpdf defines them.
-
-- Add text, images, shapes, markups, freehand; then export.
-- Annotate tool UX (highlights, callouts, fill forms in-browser).
-  Tests:
-
-  - geometry round-trips (viewport <-> page space)
-  - export determinism: same inputs -> byte-stable output where possible
-
-================================================================================
-Milestone P: eSign                                                         *M-P*
-================================================================================
-Goal: signatures/initials/dates placed with robust anchoring.
-
-- Sign PDF workflow (signature, initials, text, dates).
-- Signature field model (repositioning, scaling, per-page).
-  Tests:
-
-  - placement invariants across zoom/rotation
-  - signature appearance checks (rendered snapshots)
-
-================================================================================
-Milestone Q: Protect / Unlock                                              *M-Q*
+Milestone K: OCR - Searchable Scans                                        *M-K*
 ================================================================================
 
-Goal: encryption + permissions management.
+Parity targets:
+"PDF OCR / make text in scans searchable".
 
-- Password protect PDFs.
-- Unlock PDFs (remove password/permission restrictions, given password)
-  Tests:
-  - encryption/decryption round-trips
-  - permission flag verification on fixtures
+Tasks:
+[ ] OCR pipeline producing a searchable text layer + index
+[ ] UI: per-page progress + correction (optional)
+[ ] Anchor mapping from OCR text hits -> page coords
 
-================================================================================
-Milestone R: Watermark + Page Numbers                                      *M-R*
-================================================================================
+Tests:
 
-Goal: "document finishing" tools.
-
-- Watermark PDF (text watermark; apply across pages).
-- Add page numbers (positioning presets, preview, apply).
-  Tests:
-  - watermark/page-number placement determinism
-  - visual regression on representative PDFs
+- Golden OCR text for a fixed scan set
+- Search hit -> highlight box alignment tests
 
 ================================================================================
-Milestone S: Tool Suite Shell + Batch (desktop-grade workflows)            *M-S*
+Milestone L: Edit - Add Text / Shapes / Images + Flatten                   *M-L*
 ================================================================================
 
-Goal: make it feel like a serious desktop tool, not a demo.
+Parity targets:
+Smallpdf includes "View & Edit" and "Flatten PDF".
 
-- Unified "Tools" launcher.
-- Batch operations (apply tool to N documents).
-  Tests:
-  - batch job determinism + resumability tests
+Tasks:
+[ ] Edit layer: text boxes, images, shapes (stored as edit ops)
+[ ] Export: bake edits into PDF
+[ ] Flatten: make uneditable by baking annotations/edits (explicit tool)
+
+Tests:
+
+- Export determinism: same ops -> stable output
+- Geometry correctness under zoom/rotation (reuse M-C harness)
 
 ================================================================================
-Definition of Done (for the MVP)                                    *reader-dod*
+Milestone M: Sign - eSign fields + stamping                                *M-M*
 ================================================================================
 
-MVP = Milestones A–D + F (PDF-only is acceptable first), with:
+Parity targets:
+"Sign PDF / create signature and sign documents".
 
-- geometry round-trip tests passing across zoom/rotation
-- markdown vault round-trips (parse -> serialize -> parse) stable
-- annotations persist + reload identically
-- one-click jump from annotation list -> exact location
+Tasks:
+[ ] Signature asset (drawn/typed/uploaded)
+[ ] Place/scale/duplicate signature + date stamps
+[ ] Optional: saved signatures per workspace
 
-[1]: https://mozilla.github.io/pdf.js/getting_started/ "PDF.js - Getting Started"
-[2]: https://reactflow.dev/learn/advanced-use/state-management "Using a State Management Library"
-[3]: https://v2.tauri.app/plugin/file-system/ "File System"
-[4]: https://github.com/futurepress/epub.js "futurepress/epub.js: Enhanced eBooks in the browser."
-[5]: https://web.dev/articles/origin-private-file-system "The origin private file system | Articles"
-[6]: https://github.com/mozilla/pdf.js/issues/6471 "convertToPdfPoint() function showing different co-ordinate"
-[7]: https://zustand.docs.pmnd.rs/middlewares/persist "persist - Zustand"
-[8]: https://www.nutrient.io/blog/complete-guide-to-pdfjs/ "Complete guide to PDF.js - Nutrient iOS"
-[9]: https://developer.chrome.com/docs/capabilities/web-apis/file-system-access "The File System Access API: simplifying access to local files"
+Tests:
+
+- Placement invariants across zoom/rotate
+- Export validation: signatures appear in common viewers
+
+================================================================================
+Milestone N: Protect/Unlock - Encryption & permissions                     *M-N*
+================================================================================
+
+Parity targets:
+Unlock + Protect called out explicitly by Smallpdf.
+
+Tasks:
+[ ] Protect: encrypt with password
+[ ] Unlock: remove encryption given password (where permitted)
+[ ] UI warnings + capability detection
+
+Tests:
+
+- Encrypt/decrypt roundtrip fixtures
+- Permission flags verification
+
+================================================================================
+Milestone O: Watermark + Page Numbers                                      *M-O*
+================================================================================
+
+Parity targets:
+Common suite tools adjacent to "edit/organize"; Smallpdf lists them in tool
+suite ("page numbers", "watermark" appear as dedicated tools in many PDF
+suites-treat as expected parity even if you stage it later).
+
+Tasks:
+[ ] Watermark: text presets, opacity, rotation, range
+[ ] Page numbers: presets (top/bottom corners), start index, format
+[ ] Preview and apply as export ops
+
+Tests:
+
+- Visual regression and placement determinism
+
+================================================================================
+Milestone P: Batch Jobs + Tool Suite Shell                                 *M-P*
+================================================================================
+
+Parity targets:
+Smallpdf desktop promotes batch tools.
+
+Tasks:
+[ ] "Tools launcher" home (Organize/Convert/Compress/…)
+[ ] Batch runner: queue jobs, concurrency caps, resumable logs
+[ ] Report: per-file success/failure + artifacts
+
+Tests:
+
+- Batch determinism: same inputs -> same outputs
+- Crash-recovery simulation for resumable jobs
+
+================================================================================
+Milestone Q: Perfect-Freehand Ink Tool (Drawing)                           *M-Q*
+================================================================================
+
+Goal:
+A pressure-sensitive freehand drawing tool that feels like tldraw, while storing
+strokes in stable document coordinates (PDF page space / EPUB anchor space).
+
+Why perfect-freehand:
+`getStroke(points, options)` converts raw input points into an outline polygon
+you can render as SVG/canvas; it’s designed for this exact UX.
+
+Packages:
+
+- apps/web/src/features/ink/*
+- apps/web/src/components/annotator/ink/*
+- packages/core/domain.ts
+- packages/core/geometry/stroke.ts
+- packages/core/testing/fixtures/ink.ts
+
+Tasks:
+[ ] Input capture:
+- pointer events -> raw points with pressure (when available)
+- normalize timestamps + coalesce points
+[ ] Coordinate discipline:
+- store raw points in PDF page coords (not pixels)
+- on render, map to viewport then compute stroke outline
+- never store "screen-space" geometry
+(ties directly to PDF.js viewport conversions).
+[ ] Stroke generation:
+- use perfect-freehand getStroke to compute outline
+- render as SVG path in overlay layer
+[ ] Tools:
+- Pen (options: size, thinning, smoothing, taper, streamline)
+- Eraser (hit-test outline; split stroke if needed)
+- Select/move (bounding box + transform in PDF coords)
+[ ] Export:
+- bake ink into PDF on export, or preserve as editable overlay + flatten later
+
+Correctness tests (the "math part"):
+[ ] Roundtrip: PDF->viewport->PDF on sampled stroke points
+[ ] Zoom/rotate invariants: strokes remain glued to content
+    (explicit regression coverage for known zoom pitfalls in pdf.js contexts).
+[ ] Property tests: random stroke transforms preserve shape topology (no NaNs,
+    no inversion)
+
+Deliverables:
+
+- packages/core/domain.ts (InkStroke, InkPoint, InkStyle)
+- packages/core/geometry/stroke.ts (transform, bbox, hit-test)
+- apps/web/src/features/ink/{InkTool,InkLayer}.tsx
+
+[1]: https://smallpdf.com/pdf-tools "All Smallpdf Tools-Convert, Compress, and Edit PDFs ..."
+[2]: https://smallpdf.com/download/windows "Smallpdf Desktop App"
+[3]: https://developer.mescius.com/document-solutions/javascript-pdf-viewer/api/type-aliases/PageViewport "PageViewport | Document Solutions for PDF Viewer"
+[4]: https://github.com/mozilla/pdf.js/issues/6463 "Generate \"pagerendered\" event when CSS zoom is used"
+[5]: https://v2.tauri.app/develop/ "Develop"
+[6]: https://github.com/steveruizok/perfect-freehand "Draw perfect pressure-sensitive freehand lines."
+[7]: https://smallpdf.com/ "Smallpdf.com - A Free Solution to all your PDF Problems"
