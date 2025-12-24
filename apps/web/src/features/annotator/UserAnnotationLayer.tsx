@@ -1,0 +1,139 @@
+import type { PageViewport } from "pdfjs-dist/types/src/display/display_utils";
+import type { Annotation } from "pdfstorm-core";
+import { isAreaNoteAnnotation, isHighlightAnnotation } from "pdfstorm-core";
+import { useEffect, useRef } from "react";
+
+interface UserAnnotationLayerProps {
+  viewport: PageViewport;
+  pageNumber: number;
+  annotations: Annotation[];
+}
+
+/**
+ * UserAnnotationLayer - Renders user-created annotations (highlights, area notes)
+ *
+ * This layer sits on top of the PDF annotation layer and renders user-created
+ * highlights and area notes in PDF coordinates.
+ */
+export function UserAnnotationLayer({ viewport, pageNumber, annotations }: UserAnnotationLayerProps) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    canvas.width = viewport.width;
+    canvas.height = viewport.height;
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    const pageAnnotations = annotations.filter((ann) => {
+      if (isHighlightAnnotation(ann)) {
+        return ann.page === pageNumber - 1;
+      }
+      if (isAreaNoteAnnotation(ann)) {
+        return ann.page === pageNumber - 1;
+      }
+      return false;
+    });
+
+    for (const annotation of pageAnnotations) {
+      if (isHighlightAnnotation(annotation)) {
+        renderHighlight(ctx, annotation, viewport);
+      } else if (isAreaNoteAnnotation(annotation)) {
+        renderAreaNote(ctx, annotation, viewport);
+      }
+    }
+  }, [viewport, pageNumber, annotations]);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      className="user-annotation-layer"
+      style={{ position: "absolute", inset: 0, pointerEvents: "none" }} />
+  );
+}
+
+/**
+ * Renders a highlight annotation
+ */
+const DEFAULT_HIGHLIGHT_COLOR = "#fff59d";
+const DEFAULT_AREA_COLOR = "#ffcc80";
+
+function renderHighlight(
+  ctx: CanvasRenderingContext2D,
+  annotation: Extract<Annotation, { type: "highlight" }>,
+  viewport: PageViewport,
+): void {
+  ctx.save();
+  ctx.fillStyle = annotation.color || DEFAULT_HIGHLIGHT_COLOR;
+  ctx.globalAlpha = 0.35;
+
+  if (annotation.quadPoints?.length) {
+    for (const quad of annotation.quadPoints) {
+      const [q1, q2, q3, q4] = quad;
+      const [p1x, p1y] = viewport.convertToViewportPoint(q1.x, q1.y);
+      const [p2x, p2y] = viewport.convertToViewportPoint(q2.x, q2.y);
+      const [p3x, p3y] = viewport.convertToViewportPoint(q3.x, q3.y);
+      const [p4x, p4y] = viewport.convertToViewportPoint(q4.x, q4.y);
+      ctx.beginPath();
+      ctx.moveTo(p1x, p1y);
+      ctx.lineTo(p2x, p2y);
+      ctx.lineTo(p3x, p3y);
+      ctx.lineTo(p4x, p4y);
+      ctx.closePath();
+      ctx.fill();
+    }
+  } else if (annotation.rects?.length) {
+    for (const rect of annotation.rects) {
+      const [x1, y1] = viewport.convertToViewportPoint(rect.x1, rect.y1);
+      const [x2, y2] = viewport.convertToViewportPoint(rect.x2, rect.y2);
+      const width = Math.abs(x2 - x1);
+      const height = Math.abs(y2 - y1);
+      ctx.fillRect(Math.min(x1, x2), Math.min(y1, y2), width, height);
+    }
+  }
+
+  ctx.restore();
+}
+
+/**
+ * Renders an area note annotation
+ */
+function renderAreaNote(
+  ctx: CanvasRenderingContext2D,
+  annotation: Extract<Annotation, { type: "area-note" }>,
+  viewport: PageViewport,
+): void {
+  const color = annotation.color || DEFAULT_AREA_COLOR;
+  const rect = annotation.rect;
+
+  const [x1, y1] = viewport.convertToViewportPoint(rect.x1, rect.y1);
+  const [x2, y2] = viewport.convertToViewportPoint(rect.x2, rect.y2);
+
+  const width = Math.abs(x2 - x1);
+  const height = Math.abs(y2 - y1);
+  const x = Math.min(x1, x2);
+  const y = Math.min(y1, y2);
+
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x, y, width, height);
+
+  ctx.globalAlpha = 0.1;
+  ctx.fillStyle = color;
+  ctx.fillRect(x, y, width, height);
+
+  ctx.restore();
+
+  ctx.save();
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(x + 8, y + 8, 6, 0, 2 * Math.PI);
+  ctx.fill();
+  ctx.restore();
+}

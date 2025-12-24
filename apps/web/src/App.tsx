@@ -11,6 +11,7 @@ import { DropTarget } from "./features/library/DropTarget";
 import { OpenPdfButton } from "./features/library/OpenPdfButton";
 import { RecentList } from "./features/library/RecentList";
 import { useLibrary } from "./features/library/useLibrary";
+import { AppStoreProvider } from "./store/AppStoreContext";
 import { PdfViewer } from "./ui/pdf/PdfViewer";
 
 export default function App() {
@@ -136,20 +137,23 @@ export default function App() {
 
   if (doc) {
     return (
-      <div className="h-screen flex flex-col">
-        <div className="flex items-center justify-between px-4 py-2 bg-surface-2 border-b border-border">
-          <button
-            onClick={handleNewDocument}
-            className="px-4 py-1.5 bg-surface-1 text-text-1 border border-border rounded hover:bg-bg">
-            ← Back to Library
-          </button>
+      <AppStoreProvider>
+        <div className="h-screen flex flex-col">
+          <div className="flex items-center justify-between px-4 py-2 bg-surface-2 border-b border-border">
+            <button
+              onClick={handleNewDocument}
+              className="px-4 py-1.5 bg-surface-1 text-text-1 border border-border rounded hover:bg-bg">
+              ← Back to Library
+            </button>
+          </div>
+          <div className="flex-1">
+            <PdfViewer
+              doc={doc.proxy}
+              docId={doc.fingerprint}
+              documentTitle={doc.metadata?.title || currentFile?.file.name || "Untitled Document"} />
+          </div>
         </div>
-        <div className="flex-1">
-          <PdfViewer
-            doc={doc.proxy}
-            documentTitle={doc.metadata?.title || currentFile?.file.name || "Untitled Document"} />
-        </div>
-      </div>
+      </AppStoreProvider>
     );
   }
 

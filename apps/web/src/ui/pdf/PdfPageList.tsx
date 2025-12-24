@@ -6,6 +6,7 @@ import { PdfPageView } from "./PdfPageView";
 
 type PdfPageListProps = {
   doc: PDFDocumentProxy;
+  docId: string;
   effectivePageHeightPx: number;
   pageGap?: number;
   pagePaddingX?: number;
@@ -14,7 +15,7 @@ type PdfPageListProps = {
 };
 
 export function PdfPageList(
-  { doc, effectivePageHeightPx, pageGap = 16, pagePaddingX = 24, scale, rotation }: PdfPageListProps,
+  { doc, docId, effectivePageHeightPx, pageGap = 16, pagePaddingX = 24, scale, rotation }: PdfPageListProps,
 ) {
   const parentRef = useRef<HTMLDivElement | null>(null);
 
@@ -42,7 +43,7 @@ export function PdfPageList(
               padding: `0 ${pagePaddingX}px`,
             }}>
             <ErrorBoundary name={`PDF Page ${vi.index + 1}`}>
-              <PdfPageView doc={doc} pageNumber={vi.index + 1} scale={scale} rotation={rotation} />
+              <PdfPageView doc={doc} docId={docId} pageNumber={vi.index + 1} scale={scale} rotation={rotation} />
             </ErrorBoundary>
           </div>
         ))}

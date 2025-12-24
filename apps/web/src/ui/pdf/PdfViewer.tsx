@@ -7,6 +7,7 @@ import { PdfPageList } from "./PdfPageList";
 
 export interface PdfViewerProps {
   doc: PDFDocumentProxy;
+  docId: string;
   documentTitle?: string;
   initialPage?: number;
   initialScale?: number;
@@ -14,7 +15,7 @@ export interface PdfViewerProps {
 }
 
 export function PdfViewer(
-  { doc, documentTitle, initialPage = 1, initialScale = 1.0, initialRotation = 0 }: PdfViewerProps,
+  { doc, docId, documentTitle, initialPage = 1, initialScale = 1.0, initialRotation = 0 }: PdfViewerProps,
 ) {
   const clampedInitialPage = Math.max(1, Math.min(initialPage, doc.numPages));
 
@@ -129,6 +130,7 @@ export function PdfViewer(
           <ErrorBoundary name="PDF Viewer">
             <PdfPageList
               doc={doc}
+              docId={docId}
               effectivePageHeightPx={effectivePageHeightPx}
               scale={scale}
               rotation={rotation}

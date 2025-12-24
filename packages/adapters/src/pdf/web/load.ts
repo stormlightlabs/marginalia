@@ -114,7 +114,7 @@ export function initializeWorker(config?: WorkerConfig): void {
     return;
   }
 
-  const workerSrc = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.mjs`;
+  const workerSrc = new URL("/pdf.worker.min.mjs", import.meta.url).href;
 
   pdfjsLib.GlobalWorkerOptions.workerSrc = workerSrc;
   workerInitialized = true;
@@ -150,18 +150,6 @@ export function resetWorkerState(options?: { preserveWorkerSrc?: boolean }): voi
  *
  * @param source - Document source (URL, File, or bytes)
  * @returns Promise resolving to a document handle
- *
- * @example
- * ```ts
- * // From URL
- * const doc = await loadDocument({ type: 'url', url: '/path/to/doc.pdf' });
- *
- * // From File
- * const doc = await loadDocument({ type: 'file', file: fileFromInput });
- *
- * // From bytes
- * const doc = await loadDocument({ type: 'bytes', bytes: pdfBytes });
- * ```
  */
 export async function loadDocument(source: PdfSource): Promise<PdfDocumentHandle> {
   if (!workerInitialized) {

@@ -1,16 +1,66 @@
 import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
-import { useEffect, useMemo, useState } from "react";
+import {
+  type Annotation,
+  type AppState,
+  type Color,
+  createNote,
+  docId as toDocId,
+  type HighlightAnnotation,
+  type QuadPoints,
+  type Rect,
+} from "pdfstorm-core";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
+import { HighlightToolbar } from "../../features/annotator/HighlightToolbar";
+import { SelectionLayer } from "../../features/annotator/SelectionLayer";
+import { UserAnnotationLayer } from "../../features/annotator/UserAnnotationLayer";
+import { useAppStore, useAppStoreActions } from "../../hooks/store";
 import { AnnotationLayer } from "../layers/AnnotationLayer";
 import { CanvasLayer } from "../layers/CanvasLayer";
 import { TextLayer } from "../layers/TextLayer";
 import { LoadingSpinner } from "../LoadingSpinner";
 
-export type PdfPageViewProps = { doc: PDFDocumentProxy; pageNumber: number; scale: number; rotation: number };
+export type PdfPageViewProps = {
+  doc: PDFDocumentProxy;
+  pageNumber: number;
+  scale: number;
+  rotation: number;
+  docId: string;
+};
 
-export function PdfPageView({ doc, pageNumber, scale, rotation }: PdfPageViewProps) {
+interface TextSelectionData {
+  text: string;
+  quadPoints: QuadPoints[];
+  rects: Rect[];
+  page: number;
+}
+
+export function PdfPageView({ doc, pageNumber, scale, rotation, docId }: PdfPageViewProps) {
   const [page, setPage] = useState<PDFPageProxy | null>(null);
   const [error, setError] = useState<Error | null>(null);
+  const [selection, setSelection] = useState<TextSelectionData | null>(null);
+  const [toolbarPosition, setToolbarPosition] = useState<{ x: number; y: number } | null>(null);
+
+  const docIdValue = useMemo(() => toDocId(docId), [docId]);
+  const pageIndex = pageNumber - 1;
+  const selectAnnotationIds = useCallback(
+    (state: AppState) => state.annotations.byPage.get(`${docIdValue}:${pageIndex}`),
+    [docIdValue, pageIndex],
+  );
+  const annotationIds = useAppStore(selectAnnotationIds);
+  const annotationsMap = useAppStore((state) => state.annotations.annotations);
+  const annotations = useMemo<Annotation[]>(() => {
+    if (!annotationIds) return [];
+    const result: Annotation[] = [];
+    annotationIds.forEach((id) => {
+      const annotation = annotationsMap.get(id);
+      if (annotation) {
+        result.push(annotation);
+      }
+    });
+    return result;
+  }, [annotationIds, annotationsMap]);
+  const { addAnnotation, addNote } = useAppStoreActions();
 
   useEffect(() => {
     let cancelled = false;
@@ -34,8 +84,62 @@ export function PdfPageView({ doc, pageNumber, scale, rotation }: PdfPageViewPro
     return page.getViewport({ scale, rotation });
   }, [page, scale, rotation]);
 
-  const w = useMemo(() => viewport ? Math.ceil(viewport.width) : 0, [viewport]);
-  const h = useMemo(() => viewport ? Math.ceil(viewport.height) : 0, [viewport]);
+  const w = useMemo(() => (viewport ? Math.ceil(viewport.width) : 0), [viewport]);
+  const h = useMemo(() => (viewport ? Math.ceil(viewport.height) : 0), [viewport]);
+
+  const handleSelectionComplete = useCallback((selectionData: TextSelectionData) => {
+    setSelection(selectionData);
+
+    const nativeSelection = window.getSelection();
+    if (nativeSelection && nativeSelection.rangeCount > 0) {
+      const range = nativeSelection.getRangeAt(0);
+      const rect = range.getBoundingClientRect();
+      setToolbarPosition({ x: rect.left + rect.width / 2, y: rect.top });
+    }
+  }, []);
+
+  const handleCreateHighlight = useCallback((color: Color, createNoteWithHighlight: boolean) => {
+    if (!selection) return;
+
+    const noteId = createNoteWithHighlight ? crypto.randomUUID() : undefined;
+    const now = new Date().toISOString();
+
+    const annotation: HighlightAnnotation = {
+      id: crypto.randomUUID(),
+      type: "highlight",
+      docId: docIdValue,
+      page: selection.page,
+      quadPoints: selection.quadPoints,
+      rects: selection.rects,
+      color,
+      quotedText: selection.text,
+      noteId,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    addAnnotation(annotation);
+
+    if (createNoteWithHighlight && noteId) {
+      const anchor = { docId: docIdValue, page: selection.page, rect: selection.rects[0] as Rect | undefined };
+      const note = createNote(noteId, {
+        title: selection.text.slice(0, 50) + (selection.text.length > 50 ? "..." : ""),
+        body: `> ${selection.text}\n\n`,
+        anchors: [{ docId: anchor.docId, page: anchor.page, rect: anchor.rect }],
+      });
+      addNote(note);
+    }
+
+    window.getSelection()?.removeAllRanges();
+    setSelection(null);
+    setToolbarPosition(null);
+  }, [selection, addAnnotation, addNote, docIdValue]);
+
+  const handleCancelHighlight = useCallback(() => {
+    window.getSelection()?.removeAllRanges();
+    setSelection(null);
+    setToolbarPosition(null);
+  }, []);
 
   if (error) {
     return (
@@ -55,19 +159,31 @@ export function PdfPageView({ doc, pageNumber, scale, rotation }: PdfPageViewPro
   }
 
   return (
-    <div
-      style={{
-        position: "relative",
-        width: w,
-        height: h,
-        margin: "0 auto",
-        boxShadow: "0 2px 12px rgba(0,0,0,0.12)",
-        background: "white",
-      }}
-      data-page-number={pageNumber}>
-      <CanvasLayer page={page} viewport={viewport} />
-      <TextLayer page={page} viewport={viewport} />
-      <AnnotationLayer page={page} viewport={viewport} />
-    </div>
+    <>
+      <div
+        style={{
+          position: "relative",
+          width: w,
+          height: h,
+          margin: "0 auto",
+          boxShadow: "0 2px 12px rgba(0,0,0,0.12)",
+          background: "white",
+        }}
+        data-page-number={pageNumber}>
+        <CanvasLayer page={page} viewport={viewport} />
+        <TextLayer page={page} viewport={viewport} />
+        <AnnotationLayer page={page} viewport={viewport} />
+        <UserAnnotationLayer viewport={viewport} pageNumber={pageNumber} annotations={annotations} />
+        <SelectionLayer viewport={viewport} pageNumber={pageNumber} onSelectionComplete={handleSelectionComplete} />
+      </div>
+
+      {selection && toolbarPosition && (
+        <HighlightToolbar
+          selectedText={selection.text}
+          onCreateHighlight={handleCreateHighlight}
+          onCancel={handleCancelHighlight}
+          position={toolbarPosition} />
+      )}
+    </>
   );
 }
