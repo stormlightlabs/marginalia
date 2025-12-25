@@ -6,7 +6,7 @@ import {
   type PdfDocumentHandle,
 } from "pdfstorm-adapter";
 import type { DocId, RecentEntry } from "pdfstorm-core";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { DropTarget } from "./features/library/DropTarget";
 import { OpenPdfButton } from "./features/library/OpenPdfButton";
 import { RecentList } from "./features/library/RecentList";
@@ -25,7 +25,7 @@ export default function App() {
     initializeWorker();
   }, []);
 
-  const handleFileSelected = async (fileResult: OpenFileResult) => {
+  const handleFileSelected = useCallback(async (fileResult: OpenFileResult) => {
     setLoading(true);
     setError(null);
     setCurrentFile(fileResult);
@@ -58,9 +58,9 @@ export default function App() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [library]);
 
-  const handleRecentSelected = async (entry: RecentEntry) => {
+  const handleRecentSelected = useCallback(async (entry: RecentEntry) => {
     setLoading(true);
     setError(null);
 
@@ -113,17 +113,17 @@ export default function App() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [library]);
 
-  const handleError = (err: Error) => {
+  const handleError = useCallback((err: Error) => {
     setError(err);
-  };
+  }, []);
 
-  const handleNewDocument = () => {
+  const handleNewDocument = useCallback(() => {
     setDoc(null);
     setCurrentFile(null);
     setError(null);
-  };
+  }, []);
 
   if (loading) {
     return (
@@ -156,10 +156,8 @@ export default function App() {
           <div className="text-center mb-8">
             <h1 className="text-4xl font-bold mb-4">PDFStorm</h1>
             <p className="text-text-2 mb-8">Open a PDF document to get started</p>
-
             <div className="space-y-4">
               <OpenPdfButton onFileSelected={handleFileSelected} onError={handleError} />
-
               <p className="text-sm text-muted">or drag and drop a PDF file anywhere on this page</p>
             </div>
 
