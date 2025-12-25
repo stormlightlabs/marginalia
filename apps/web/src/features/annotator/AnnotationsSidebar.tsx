@@ -1,6 +1,7 @@
 import type { Annotation, DocId } from "pdfstorm-core";
 import { isAreaNoteAnnotation, isHighlightAnnotation } from "pdfstorm-core";
 import { useMemo } from "react";
+import { useAppStore, useAppStoreActions } from "../../hooks/store";
 
 type AnnotationsSidebarProps = {
   annotations: Annotation[];
@@ -14,6 +15,9 @@ type AnnotationsSidebarProps = {
 export function AnnotationsSidebar(
   { annotations, docId, currentPage, totalPages: _, onNavigateToAnnotation, onClose }: AnnotationsSidebarProps,
 ) {
+  const { deleteAnnotation, updateAnnotation, selectAnnotation } = useAppStoreActions();
+  const selectedAnnotationId = useAppStore((state) => state.viewer.selectedAnnotationId);
+
   const annotationsByPage = useMemo(() => {
     const grouped = new Map<number, Annotation[]>();
 
@@ -84,7 +88,13 @@ export function AnnotationsSidebar(
                       <AnnotationItem
                         key={annotation.id}
                         annotation={annotation}
-                        onClick={() => onNavigateToAnnotation(page + 1)} />
+                        isSelected={selectedAnnotationId === annotation.id}
+                        onClick={() => {
+                          selectAnnotation(annotation.id);
+                          onNavigateToAnnotation(page + 1);
+                        }}
+                        onDelete={() => deleteAnnotation(annotation.id)}
+                        onColorChange={(color) => updateAnnotation(annotation.id, { color })} />
                     ))}
                   </div>
                 </div>
@@ -96,9 +106,17 @@ export function AnnotationsSidebar(
   );
 }
 
-type AnnotationItemProps = { annotation: Annotation; onClick: () => void };
+type AnnotationItemProps = {
+  annotation: Annotation;
+  isSelected: boolean;
+  onClick: () => void;
+  onDelete: () => void;
+  onColorChange: (color: string) => void;
+};
 
-function AnnotationItem({ annotation, onClick }: AnnotationItemProps) {
+const HIGHLIGHT_COLORS = ["#fff59d", "#a7ffeb", "#f48fb1", "#ce93d8", "#ffab91"];
+
+function AnnotationItem({ annotation, isSelected, onClick, onDelete, onColorChange }: AnnotationItemProps) {
   const preview = useMemo(() => {
     if (isHighlightAnnotation(annotation)) {
       return annotation.quotedText || "Highlighted text";
@@ -140,27 +158,68 @@ function AnnotationItem({ annotation, onClick }: AnnotationItemProps) {
   }, [annotation]);
 
   return (
-    <button onClick={onClick} className="w-full text-left px-3 py-2 rounded hover:bg-surface-2 transition-colors group">
+    <div
+      className={`w-full px-3 py-2 rounded transition-colors group ${
+        isSelected ? "bg-surface-2 ring-1 ring-primary" : "hover:bg-surface-2"
+      }`}>
       <div className="flex items-start gap-2">
-        <div className="w-3 h-3 rounded-sm shrink-0 mt-0.5" style={{ backgroundColor: color }} />
+        <button onClick={onClick} className="flex-1 min-w-0 text-left flex items-start gap-2" title="Select annotation">
+          <div className="w-3 h-3 rounded-sm shrink-0 mt-0.5" style={{ backgroundColor: color }} />
 
-        <div className="flex-1 min-w-0">
-          <p className="text-sm text-text-1 line-clamp-2 mb-1">{preview}</p>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm text-text-1 line-clamp-2 mb-1">{preview}</p>
 
-          <div className="flex items-center gap-2 text-xs text-text-3">
-            <i className={`${icon} w-3 h-3`} />
-            {hasNote && (
-              <>
-                <span>•</span>
-                <i className="i-bi-file-text w-3 h-3" />
-                <span>Note</span>
-              </>
-            )}
+            <div className="flex items-center gap-2 text-xs text-text-3">
+              <i className={`${icon} w-3 h-3`} />
+              {hasNote && (
+                <>
+                  <span>•</span>
+                  <i className="i-bi-file-text w-3 h-3" />
+                  <span>Note</span>
+                </>
+              )}
+            </div>
           </div>
-        </div>
+        </button>
 
-        <i className="i-bi-arrow-right w-4 h-4 text-text-3 opacity-0 group-hover:opacity-100 transition-opacity shrink-0 mt-1" />
+        <div className="flex items-center gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+          {/* Color picker dropdown */}
+          <div className="relative group/colors">
+            <button
+              className="p-1 text-text-2 hover:text-text-1 hover:bg-surface-3 rounded transition-colors"
+              title="Change color">
+              <i className="i-bi-palette w-3.5 h-3.5" />
+            </button>
+
+            <div className="absolute right-0 mt-1 bg-surface-1 border border-border rounded shadow-lg p-2 hidden group-hover/colors:block z-10">
+              <div className="flex gap-1">
+                {HIGHLIGHT_COLORS.map((c) => (
+                  <button
+                    key={c}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onColorChange(c);
+                    }}
+                    className="w-6 h-6 rounded hover:ring-2 ring-primary transition-all"
+                    style={{ backgroundColor: c }}
+                    title={`Change to ${c}`} />
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Delete button */}
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              onDelete();
+            }}
+            className="p-1 text-text-2 hover:text-danger hover:bg-surface-3 rounded transition-colors"
+            title="Delete annotation">
+            <i className="i-bi-trash w-3.5 h-3.5" />
+          </button>
+        </div>
       </div>
-    </button>
+    </div>
   );
 }

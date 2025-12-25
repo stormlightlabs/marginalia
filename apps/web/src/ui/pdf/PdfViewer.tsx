@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnnotationsSidebar } from "../../features/annotator/AnnotationsSidebar";
 import type { AnnotationTool } from "../../features/annotator/AnnotationToolSelector";
 import { useAppStore } from "../../hooks/store";
+import { useKeyboardShortcuts } from "../../hooks/useKeyboardShortcuts";
 import { PageThumbnails } from "../controls/PageThumbnails";
 import { PdfStatusBar } from "../controls/PdfStatusBar";
 import { PdfToolbar } from "../controls/PdfToolbar";
@@ -21,6 +22,7 @@ type PdfViewerProps = {
   onBackToLibrary?: () => void;
 };
 
+// TODO: move to shared constants
 const PAGE_GAP = 16;
 const PAGE_PADDING_X = 24;
 
@@ -67,6 +69,8 @@ export function PdfViewer(
     }
     return result;
   }, [notesMap]);
+
+  useKeyboardShortcuts({ onToolChange: setCurrentTool, onCancelOperation: () => void 0 });
 
   useEffect(() => {
     const element = scrollContainerRef.current;

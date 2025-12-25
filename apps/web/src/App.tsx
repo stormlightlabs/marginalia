@@ -5,7 +5,7 @@ import {
   type OpenFileResult,
   type PdfDocumentHandle,
 } from "pdfstorm-adapter";
-import type { DocId, RecentEntry } from "pdfstorm-core";
+import { type DocId, docId, type RecentEntry } from "pdfstorm-core";
 import { useCallback, useEffect, useState } from "react";
 import { DropTarget } from "./features/library/DropTarget";
 import { OpenPdfButton } from "./features/library/OpenPdfButton";
@@ -137,7 +137,7 @@ export default function App() {
 
   if (doc) {
     return (
-      <AppStoreProvider>
+      <AppStoreProvider currentDocId={docId(doc.fingerprint)}>
         <div className="min-h-screen flex flex-col overscroll-contain">
           <PdfViewer
             doc={doc.proxy}

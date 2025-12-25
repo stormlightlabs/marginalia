@@ -5,13 +5,14 @@
  * Adapters implement these ports for different platforms (web, desktop).
  */
 
-import type { DocId, DocumentMetadata, DocumentSource } from "../domain";
+import type { Annotation, DocId, DocumentMetadata, DocumentSource } from "../domain";
+import type { Note, NoteId } from "../markdown";
 
 /**
  * Storage reference for reading/writing document bytes
  *
  * This is an opaque identifier that the adapter resolves to actual storage.
- * Examples:
+ *
  * - Web: OPFS file path, IndexedDB key, or File System Access handle
  * - Desktop: Tauri file path
  */
@@ -136,4 +137,110 @@ export interface LibraryPort {
    * Search documents by title or metadata
    */
   search(query: string): Promise<LibraryResult<RecentEntry[]>>;
+}
+
+/**
+ * Result type for annotations operations
+ */
+export type AnnotationsResult<T> = { ok: true; value: T } | { ok: false; error: AnnotationsError };
+
+/**
+ * Annotations error types
+ */
+export type AnnotationsError = { type: "not-found"; message: string } | { type: "storage-error"; message: string } | {
+  type: "quota-exceeded";
+  message: string;
+} | { type: "unknown"; message: string };
+
+/**
+ * AnnotationsPort: Annotations persistence operations
+ *
+ * Implementations:
+ *
+ * - Web: IndexedDB-backed storage
+ * - Desktop: SQLite or file-based storage
+ */
+export interface AnnotationsPort {
+  /**
+   * Save an annotation (create or update)
+   */
+  saveAnnotation(annotation: Annotation): Promise<AnnotationsResult<void>>;
+
+  /**
+   * Get all annotations for a document
+   */
+  getAnnotations(docId: DocId): Promise<AnnotationsResult<Annotation[]>>;
+
+  /**
+   * Get a specific annotation by ID
+   */
+  getAnnotation(annotationId: string): Promise<AnnotationsResult<Annotation>>;
+
+  /**
+   * Delete an annotation
+   */
+  deleteAnnotation(annotationId: string): Promise<AnnotationsResult<void>>;
+
+  /**
+   * Delete all annotations for a document
+   */
+  deleteAnnotationsForDocument(docId: DocId): Promise<AnnotationsResult<void>>;
+
+  /**
+   * Get all annotations across all documents
+   */
+  getAllAnnotations(): Promise<AnnotationsResult<Annotation[]>>;
+}
+
+/**
+ * Result type for notes operations
+ */
+export type NotesResult<T> = { ok: true; value: T } | { ok: false; error: NotesError };
+
+/**
+ * Notes error types
+ */
+export type NotesError = { type: "not-found"; message: string } | { type: "storage-error"; message: string } | {
+  type: "quota-exceeded";
+  message: string;
+} | { type: "unknown"; message: string };
+
+/**
+ * NotesPort: Notes persistence operations
+ *
+ * Implementations:
+ *
+ * - Web: IndexedDB or OPFS-backed storage
+ * - Desktop: Markdown vault on filesystem
+ */
+export interface NotesPort {
+  /**
+   * Save a note (create or update)
+   */
+  saveNote(note: Note): Promise<NotesResult<void>>;
+
+  /**
+   * Get all notes for a document
+   */
+  getNotes(docId: DocId): Promise<NotesResult<Note[]>>;
+
+  /**
+   * Get a specific note by ID
+   */
+  getNote(noteId: NoteId): Promise<NotesResult<Note>>;
+
+  /**
+   * Delete a note
+   */
+  deleteNote(noteId: NoteId): Promise<NotesResult<void>>;
+
+  /**
+   * Get all notes across all documents
+   */
+  getAllNotes(): Promise<NotesResult<Note[]>>;
+
+  /**
+   * Search notes by content
+   */
+  searchNotes(query: string): Promise<NotesResult<Note[]>>;
 }

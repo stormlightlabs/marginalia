@@ -60,6 +60,16 @@ export interface ToggleSidebarCommand extends Command {
   type: "viewer/toggleSidebar";
 }
 
+export interface SelectAnnotationCommand extends Command {
+  type: "viewer/selectAnnotation";
+  annotationId: string | null;
+}
+
+export interface HoverAnnotationCommand extends Command {
+  type: "viewer/hoverAnnotation";
+  annotationId: string | null;
+}
+
 export interface AddAnnotationCommand extends Command {
   type: "annotations/addAnnotation";
   annotation: Annotation;
@@ -118,6 +128,8 @@ export type AnyCommand =
   | SetZoomCommand
   | SetRotationCommand
   | ToggleSidebarCommand
+  | SelectAnnotationCommand
+  | HoverAnnotationCommand
   | AddAnnotationCommand
   | RemoveAnnotationCommand
   | UpdateAnnotationCommand
@@ -153,6 +165,10 @@ export function applyCommand(state: AppState, command: AnyCommand): AppState {
       return applySetRotation(state, command);
     case "viewer/toggleSidebar":
       return applyToggleSidebar(state, command);
+    case "viewer/selectAnnotation":
+      return applySelectAnnotation(state, command);
+    case "viewer/hoverAnnotation":
+      return applyHoverAnnotation(state, command);
 
     case "annotations/addAnnotation":
       return applyAddAnnotation(state, command);
@@ -226,6 +242,14 @@ function applySetRotation(state: AppState, command: SetRotationCommand): AppStat
 
 function applyToggleSidebar(state: AppState, _command: ToggleSidebarCommand): AppState {
   return { ...state, viewer: { ...state.viewer, sidebarOpen: !state.viewer.sidebarOpen } };
+}
+
+function applySelectAnnotation(state: AppState, command: SelectAnnotationCommand): AppState {
+  return { ...state, viewer: { ...state.viewer, selectedAnnotationId: command.annotationId } };
+}
+
+function applyHoverAnnotation(state: AppState, command: HoverAnnotationCommand): AppState {
+  return { ...state, viewer: { ...state.viewer, hoveredAnnotationId: command.annotationId } };
 }
 
 function applyAddAnnotation(state: AppState, command: AddAnnotationCommand): AppState {

@@ -22,7 +22,7 @@ import { CanvasLayer } from "../layers/CanvasLayer";
 import { TextLayer } from "../layers/TextLayer";
 import { LoadingSpinner } from "../LoadingSpinner";
 
-export type PdfPageViewProps = {
+type PdfPageViewProps = {
   doc: PDFDocumentProxy;
   pageNumber: number;
   scale: number;
@@ -50,6 +50,8 @@ export function PdfPageView(
   );
   const annotationIds = useAppStore(selectAnnotationIds);
   const annotationsMap = useAppStore((state) => state.annotations.annotations);
+  const selectedAnnotationId = useAppStore((state) => state.viewer.selectedAnnotationId);
+  const hoveredAnnotationId = useAppStore((state) => state.viewer.hoveredAnnotationId);
   const annotations = useMemo<Annotation[]>(() => {
     if (!annotationIds) return [];
     const result: Annotation[] = [];
@@ -61,7 +63,7 @@ export function PdfPageView(
     });
     return result;
   }, [annotationIds, annotationsMap]);
-  const { addAnnotation, addNote } = useAppStoreActions();
+  const { addAnnotation, addNote, selectAnnotation, hoverAnnotation } = useAppStoreActions();
 
   useEffect(() => {
     let cancelled = false;
@@ -197,7 +199,14 @@ export function PdfPageView(
         <CanvasLayer page={page} viewport={viewport} />
         <TextLayer page={page} viewport={viewport} />
         <AnnotationLayer page={page} viewport={viewport} />
-        <UserAnnotationLayer viewport={viewport} pageNumber={pageNumber} annotations={annotations} />
+        <UserAnnotationLayer
+          viewport={viewport}
+          pageNumber={pageNumber}
+          annotations={annotations}
+          selectedAnnotationId={selectedAnnotationId}
+          hoveredAnnotationId={hoveredAnnotationId}
+          onAnnotationHover={hoverAnnotation}
+          onAnnotationClick={selectAnnotation} />
         {currentTool === "select" && (
           <SelectionLayer viewport={viewport} pageNumber={pageNumber} onSelectionComplete={handleSelectionComplete} />
         )}

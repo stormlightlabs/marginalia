@@ -1,13 +1,21 @@
 import type { PageViewport } from "pdfjs-dist/types/src/display/display_utils";
 import type { Annotation } from "pdfstorm-core";
 import { isAreaNoteAnnotation, isHighlightAnnotation } from "pdfstorm-core";
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 
-interface UserAnnotationLayerProps {
+// TODO: move to shared constants
+const DEFAULT_HIGHLIGHT_COLOR = "#fff59d";
+const DEFAULT_AREA_COLOR = "#ffcc80";
+
+type UserAnnotationLayerProps = {
   viewport: PageViewport;
   pageNumber: number;
   annotations: Annotation[];
-}
+  selectedAnnotationId?: string | null;
+  hoveredAnnotationId?: string | null;
+  onAnnotationHover?: (annotationId: string | null) => void;
+  onAnnotationClick?: (annotationId: string) => void;
+};
 
 /**
  * UserAnnotationLayer - Renders user-created annotations (highlights, area notes)
@@ -15,7 +23,17 @@ interface UserAnnotationLayerProps {
  * This layer sits on top of the PDF annotation layer and renders user-created
  * highlights and area notes in PDF coordinates.
  */
-export function UserAnnotationLayer({ viewport, pageNumber, annotations }: UserAnnotationLayerProps) {
+export function UserAnnotationLayer(
+  {
+    viewport,
+    pageNumber,
+    annotations,
+    selectedAnnotationId,
+    hoveredAnnotationId,
+    onAnnotationHover,
+    onAnnotationClick,
+  }: UserAnnotationLayerProps,
+) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
@@ -41,36 +59,125 @@ export function UserAnnotationLayer({ viewport, pageNumber, annotations }: UserA
     });
 
     for (const annotation of pageAnnotations) {
+      const isSelected = annotation.id === selectedAnnotationId;
+      const isHovered = annotation.id === hoveredAnnotationId;
+
       if (isHighlightAnnotation(annotation)) {
-        renderHighlight(ctx, annotation, viewport);
+        renderHighlight(ctx, annotation, viewport, isSelected, isHovered);
       } else if (isAreaNoteAnnotation(annotation)) {
-        renderAreaNote(ctx, annotation, viewport);
+        renderAreaNote(ctx, annotation, viewport, isSelected, isHovered);
       }
     }
-  }, [viewport, pageNumber, annotations]);
+  }, [viewport, pageNumber, annotations, selectedAnnotationId, hoveredAnnotationId]);
+
+  const handleMouseMove = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {
+    if (!onAnnotationHover) return;
+
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+
+    const pageAnnotations = annotations.filter((ann) => {
+      if (isHighlightAnnotation(ann)) {
+        return ann.page === pageNumber - 1;
+      }
+      if (isAreaNoteAnnotation(ann)) {
+        return ann.page === pageNumber - 1;
+      }
+      return false;
+    });
+
+    for (const annotation of pageAnnotations) {
+      if (isAreaNoteAnnotation(annotation)) {
+        const [x1, y1] = viewport.convertToViewportPoint(annotation.rect.x1, annotation.rect.y1);
+        const [x2, y2] = viewport.convertToViewportPoint(annotation.rect.x2, annotation.rect.y2);
+        const minX = Math.min(x1, x2);
+        const maxX = Math.max(x1, x2);
+        const minY = Math.min(y1, y2);
+        const maxY = Math.max(y1, y2);
+
+        if (x >= minX && x <= maxX && y >= minY && y <= maxY) {
+          onAnnotationHover(annotation.id);
+          return;
+        }
+      }
+    }
+
+    onAnnotationHover(null);
+  }, [annotations, pageNumber, viewport, onAnnotationHover]);
+
+  const handleMouseLeave = useCallback(() => {
+    if (onAnnotationHover) {
+      onAnnotationHover(null);
+    }
+  }, [onAnnotationHover]);
+
+  const handleClick = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {
+    if (!onAnnotationClick) return;
+
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+
+    const pageAnnotations = annotations.filter((ann) => {
+      if (isHighlightAnnotation(ann)) {
+        return ann.page === pageNumber - 1;
+      }
+      if (isAreaNoteAnnotation(ann)) {
+        return ann.page === pageNumber - 1;
+      }
+      return false;
+    });
+
+    for (const annotation of pageAnnotations) {
+      if (isAreaNoteAnnotation(annotation)) {
+        const [x1, y1] = viewport.convertToViewportPoint(annotation.rect.x1, annotation.rect.y1);
+        const [x2, y2] = viewport.convertToViewportPoint(annotation.rect.x2, annotation.rect.y2);
+        const minX = Math.min(x1, x2);
+        const maxX = Math.max(x1, x2);
+        const minY = Math.min(y1, y2);
+        const maxY = Math.max(y1, y2);
+
+        if (x >= minX && x <= maxX && y >= minY && y <= maxY) {
+          onAnnotationClick(annotation.id);
+          e.stopPropagation();
+          return;
+        }
+      }
+    }
+  }, [annotations, pageNumber, viewport, onAnnotationClick]);
 
   return (
     <canvas
       ref={canvasRef}
       className="user-annotation-layer"
-      style={{ position: "absolute", inset: 0, pointerEvents: "none" }} />
+      style={{
+        position: "absolute",
+        inset: 0,
+        pointerEvents: onAnnotationHover || onAnnotationClick ? "auto" : "none",
+      }}
+      onMouseMove={handleMouseMove}
+      onMouseLeave={handleMouseLeave}
+      onClick={handleClick} />
   );
 }
-
-/**
- * Renders a highlight annotation
- */
-const DEFAULT_HIGHLIGHT_COLOR = "#fff59d";
-const DEFAULT_AREA_COLOR = "#ffcc80";
 
 function renderHighlight(
   ctx: CanvasRenderingContext2D,
   annotation: Extract<Annotation, { type: "highlight" }>,
   viewport: PageViewport,
+  isSelected: boolean,
+  isHovered: boolean,
 ): void {
   ctx.save();
   ctx.fillStyle = annotation.color || DEFAULT_HIGHLIGHT_COLOR;
-  ctx.globalAlpha = 0.35;
+  ctx.globalAlpha = isSelected || isHovered ? 0.5 : 0.35;
 
   if (annotation.quadPoints?.length) {
     for (const quad of annotation.quadPoints) {
@@ -107,6 +214,8 @@ function renderAreaNote(
   ctx: CanvasRenderingContext2D,
   annotation: Extract<Annotation, { type: "area-note" }>,
   viewport: PageViewport,
+  isSelected: boolean,
+  isHovered: boolean,
 ): void {
   const color = annotation.color || DEFAULT_AREA_COLOR;
   const rect = annotation.rect;
@@ -121,10 +230,10 @@ function renderAreaNote(
 
   ctx.save();
   ctx.strokeStyle = color;
-  ctx.lineWidth = 2;
+  ctx.lineWidth = isSelected ? 3 : isHovered ? 2.5 : 2;
   ctx.strokeRect(x, y, width, height);
 
-  ctx.globalAlpha = 0.1;
+  ctx.globalAlpha = isSelected || isHovered ? 0.2 : 0.1;
   ctx.fillStyle = color;
   ctx.fillRect(x, y, width, height);
 

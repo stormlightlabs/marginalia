@@ -24,6 +24,10 @@ export interface ViewerSlice {
   rotation: 0 | 90 | 180 | 270;
   /** Sidebar visibility state */
   sidebarOpen: boolean;
+  /** Currently selected annotation ID (null if none) */
+  selectedAnnotationId: string | null;
+  /** Annotation ID being hovered (null if none) */
+  hoveredAnnotationId: string | null;
 }
 
 /**
@@ -126,7 +130,15 @@ export type AppStore = StoreApi<AppState>;
 export function createInitialState(): AppState {
   return {
     library: { documents: new Map() },
-    viewer: { currentDocId: null, currentPage: 0, zoom: 1.0, rotation: 0, sidebarOpen: true },
+    viewer: {
+      currentDocId: null,
+      currentPage: 0,
+      zoom: 1.0,
+      rotation: 0,
+      sidebarOpen: true,
+      selectedAnnotationId: null,
+      hoveredAnnotationId: null,
+    },
     annotations: { annotations: new Map(), byDocument: new Map(), byPage: new Map() },
     notes: { notes: new Map(), byDocument: new Map(), byTag: new Map() },
     jobs: { jobs: new Map(), activeJobIds: new Set() },
