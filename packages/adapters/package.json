@@ -20,7 +20,7 @@
     "typecheck": "tsc --noEmit",
     "prepublishOnly": "pnpm run build"
   },
-  "dependencies": { "pdfjs-dist": "^5.4.449", "pdfstorm-core": "workspace:*" },
+  "dependencies": { "jszip": "^3.10.1", "pdfjs-dist": "^5.4.449", "pdfstorm-core": "workspace:*" },
   "devDependencies": {
     "@types/node": "^25.0.3",
     "bumpp": "^10.3.2",

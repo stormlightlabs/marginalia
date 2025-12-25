@@ -2,6 +2,7 @@ import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
 import {
   type Annotation,
   type AppState,
+  type AreaNoteAnnotation,
   type Color,
   createNote,
   docId as toDocId,
@@ -10,7 +11,8 @@ import {
   type Rect,
 } from "pdfstorm-core";
 import { useCallback, useEffect, useMemo, useState } from "react";
-
+import type { AnnotationTool } from "../../features/annotator/AnnotationToolSelector";
+import { AreaNoteTool } from "../../features/annotator/AreaNoteTool";
 import { HighlightToolbar } from "../../features/annotator/HighlightToolbar";
 import { SelectionLayer } from "../../features/annotator/SelectionLayer";
 import { UserAnnotationLayer } from "../../features/annotator/UserAnnotationLayer";
@@ -26,17 +28,15 @@ export type PdfPageViewProps = {
   scale: number;
   rotation: number;
   docId: string;
+  currentTool?: AnnotationTool;
   onPageClick?: () => void;
 };
 
-interface TextSelectionData {
-  text: string;
-  quadPoints: QuadPoints[];
-  rects: Rect[];
-  page: number;
-}
+type TextSelectionData = { text: string; quadPoints: QuadPoints[]; rects: Rect[]; page: number };
 
-export function PdfPageView({ doc, pageNumber, scale, rotation, docId, onPageClick }: PdfPageViewProps) {
+export function PdfPageView(
+  { doc, pageNumber, scale, rotation, docId, currentTool = "select", onPageClick }: PdfPageViewProps,
+) {
   const [page, setPage] = useState<PDFPageProxy | null>(null);
   const [error, setError] = useState<Error | null>(null);
   const [selection, setSelection] = useState<TextSelectionData | null>(null);
@@ -142,6 +142,28 @@ export function PdfPageView({ doc, pageNumber, scale, rotation, docId, onPageCli
     setToolbarPosition(null);
   }, []);
 
+  const handleAreaNoteComplete = useCallback((data: { rect: Rect; page: number }) => {
+    const noteId = crypto.randomUUID();
+    const now = new Date().toISOString();
+
+    const annotation: AreaNoteAnnotation = {
+      id: crypto.randomUUID(),
+      type: "area-note",
+      docId: docIdValue,
+      page: data.page,
+      rect: data.rect,
+      noteId,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    addAnnotation(annotation);
+
+    const anchor = { docId: docIdValue, page: data.page, rect: data.rect };
+    const note = createNote(noteId, { title: "Area Note", body: "", anchors: [anchor] });
+    addNote(note);
+  }, [addAnnotation, addNote, docIdValue]);
+
   if (error) {
     return (
       <div style={{ padding: 12 }}>
@@ -176,7 +198,16 @@ export function PdfPageView({ doc, pageNumber, scale, rotation, docId, onPageCli
         <TextLayer page={page} viewport={viewport} />
         <AnnotationLayer page={page} viewport={viewport} />
         <UserAnnotationLayer viewport={viewport} pageNumber={pageNumber} annotations={annotations} />
-        <SelectionLayer viewport={viewport} pageNumber={pageNumber} onSelectionComplete={handleSelectionComplete} />
+        {currentTool === "select" && (
+          <SelectionLayer viewport={viewport} pageNumber={pageNumber} onSelectionComplete={handleSelectionComplete} />
+        )}
+        {currentTool === "area-note" && (
+          <AreaNoteTool
+            viewport={viewport}
+            pageNumber={pageNumber}
+            onAreaNoteComplete={handleAreaNoteComplete}
+            isActive={true} />
+        )}
       </div>
 
       {selection && toolbarPosition && (

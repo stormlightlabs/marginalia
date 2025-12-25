@@ -1,6 +1,9 @@
 import type { PDFDocumentProxy } from "pdfjs-dist";
-import { createViewport, DEFAULT_PAGE_DIMENSION, type PageDimensions } from "pdfstorm-core";
+import { createViewport, DEFAULT_PAGE_DIMENSION, docId as toDocId, type PageDimensions } from "pdfstorm-core";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AnnotationsSidebar } from "../../features/annotator/AnnotationsSidebar";
+import type { AnnotationTool } from "../../features/annotator/AnnotationToolSelector";
+import { useAppStore } from "../../hooks/store";
 import { PageThumbnails } from "../controls/PageThumbnails";
 import { PdfStatusBar } from "../controls/PdfStatusBar";
 import { PdfToolbar } from "../controls/PdfToolbar";
@@ -35,9 +38,35 @@ export function PdfViewer(
   const [rotation, setRotation] = useState(initialRotation);
   const [viewportSize, setViewportSize] = useState({ width: 0, height: 0 });
   const [showThumbnails, setShowThumbnails] = useState(false);
+  const [showAnnotations, setShowAnnotations] = useState(false);
   const [pageDimensions, setPageDimensions] = useState<PageDimensions[]>([]);
+  const [currentTool, setCurrentTool] = useState<AnnotationTool>("select");
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const getScrollElement = useCallback(() => scrollContainerRef.current, [scrollContainerRef]);
+  const [cursorPosition, setCursorPosition] = useState<{ x: number; y: number }>();
+
+  const docIdValue = useMemo(() => toDocId(docId), [docId]);
+  const annotationIds = useAppStore((state) => state.annotations.byDocument.get(docIdValue));
+  const annotationsMap = useAppStore((state) => state.annotations.annotations);
+
+  const allAnnotations = useMemo(() => {
+    if (!annotationIds) return [];
+    const result = [];
+    for (const id of annotationIds) {
+      const annotation = annotationsMap.get(id);
+      if (annotation) result.push(annotation);
+    }
+    return result;
+  }, [annotationIds, annotationsMap]);
+
+  const notesMap = useAppStore((state) => state.notes.notes);
+  const allNotes = useMemo(() => {
+    const result = [];
+    for (const note of notesMap.values()) {
+      result.push(note);
+    }
+    return result;
+  }, [notesMap]);
 
   useEffect(() => {
     const element = scrollContainerRef.current;
@@ -145,7 +174,7 @@ export function PdfViewer(
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [currentPage, doc.numPages]);
 
-  const firstPageDimension = pageDimensions[0] ?? DEFAULT_PAGE_DIMENSION;
+  const firstPageDimension = useMemo(() => pageDimensions[0] ?? DEFAULT_PAGE_DIMENSION, [pageDimensions]);
 
   const handleScaleChange = useCallback((newScale: ZoomCommand) => {
     const clampScale = (value: number) => Math.min(Math.max(value, 0.1), 5.0);
@@ -181,8 +210,6 @@ export function PdfViewer(
     setScale(typeof newScale === "number" ? newScale : parseFloat(String(newScale)));
   }, [firstPageDimension, rotation, viewportSize.height, viewportSize.width]);
 
-  const [cursorPosition, setCursorPosition] = useState<{ x: number; y: number }>();
-
   useEffect(() => {
     const handleMouseMove = (e: MouseEvent) => {
       setCursorPosition({ x: e.clientX, y: e.clientY });
@@ -213,13 +240,20 @@ export function PdfViewer(
         totalPages={doc.numPages}
         scale={scale}
         rotation={rotation}
+        currentTool={currentTool}
         onPageChange={setCurrentPage}
         onScaleChange={handleScaleChange}
         onRotationChange={setRotation}
+        onToolChange={setCurrentTool}
         documentTitle={documentTitle}
         showThumbnails={showThumbnails}
         onToggleThumbnails={() => setShowThumbnails(!showThumbnails)}
-        onBackToLibrary={onBackToLibrary} />
+        showAnnotations={showAnnotations}
+        onToggleAnnotations={() => setShowAnnotations(!showAnnotations)}
+        onBackToLibrary={onBackToLibrary}
+        annotations={allAnnotations}
+        notes={allNotes}
+        docId={docIdValue} />
 
       <div className="flex flex-1 min-h-0 overflow-hidden bg-surface-2">
         {showThumbnails && (
@@ -238,11 +272,24 @@ export function PdfViewer(
               pageGap={PAGE_GAP}
               pagePaddingX={PAGE_PADDING_X}
               currentPage={currentPage}
+              currentTool={currentTool}
               onPageChange={setCurrentPage}
               pageDimensions={pageDimensions}
               getScrollElement={getScrollElement} />
           </ErrorBoundary>
         </div>
+
+        {showAnnotations && (
+          <ErrorBoundary name="Annotations Sidebar">
+            <AnnotationsSidebar
+              annotations={allAnnotations}
+              docId={docIdValue}
+              currentPage={currentPage}
+              totalPages={doc.numPages}
+              onNavigateToAnnotation={setCurrentPage}
+              onClose={() => setShowAnnotations(false)} />
+          </ErrorBoundary>
+        )}
       </div>
 
       <PdfStatusBar

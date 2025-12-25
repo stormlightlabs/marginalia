@@ -1,6 +1,7 @@
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { createViewport, DEFAULT_PAGE_DIMENSION, type PageDimensions } from "pdfstorm-core";
 import { useCallback, useEffect, useMemo } from "react";
+import type { AnnotationTool } from "../../features/annotator/AnnotationToolSelector";
 import { useVariableVirtualizer } from "../../hooks/virtual";
 import { ErrorBoundary } from "../ErrorBoundary";
 import { PdfPageView } from "./PdfPageView";
@@ -13,6 +14,7 @@ type PdfPageListProps = {
   scale: number;
   rotation: number;
   currentPage: number;
+  currentTool?: AnnotationTool;
   onPageChange: (page: number) => void;
   pageDimensions: PageDimensions[];
   getScrollElement: () => HTMLElement | null;
@@ -27,6 +29,7 @@ export function PdfPageList(
     scale,
     rotation,
     currentPage,
+    currentTool,
     onPageChange,
     pageDimensions,
     getScrollElement,
@@ -90,6 +93,7 @@ export function PdfPageList(
               pageNumber={vi.index + 1}
               scale={scale}
               rotation={rotation}
+              currentTool={currentTool}
               onPageClick={() => onPageChange(vi.index + 1)} />
           </ErrorBoundary>
         </div>

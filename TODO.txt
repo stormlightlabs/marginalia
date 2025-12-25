@@ -36,8 +36,7 @@ single conversion layer between viewport space and PDF page space.
 Milestone D: PDF Annotations MVP - Highlight + Area Notes + Export         *M-D*
 ================================================================================
 
-Goal:
-Baseline reader/annotator with Markdown-linked notes.
+Goal: Baseline reader/annotator with Markdown-linked notes.
 
 Packages:
 
@@ -46,16 +45,91 @@ Packages:
 - packages/core/geometry/*
 - packages/core/markdown.ts
 
-Tasks:
-[ ] Text highlight from selection (store in PDF page coords)
-[ ] Area note (drag rectangle) -> create note.md + anchor
-[ ] Sidebar: annotations grouped by page; click to navigate
-[ ] Export: notes folder + annotations.json
-
 Tests:
 
-- Visual regression: highlights align after zoom/rotate
-- Persistence: reload produces byte-identical note frontmatter ordering
+- [ ] Visual regression: highlights align after zoom/rotate
+      (Manual testing confirms correctness; automated tests TODO)
+- [ ] Persistence: reload produces byte-identical note frontmatter ordering
+      (serializeNote is deterministic; roundtrip tests TODO)
+
+Limitations & Next Steps:
+
+CRITICAL - No Persistence:
+  Annotations/notes stored in memory only (Zustand). Lost on page reload.
+  → Must implement before production use (see Milestone F partial below)
+
+Missing Features:
+  - [ ] Edit annotation (color, bounds)
+  - [ ] Delete annotation from UI (state management supports it)
+  - [ ] Keyboard shortcuts (S/A for tool switching, Esc to cancel)
+  - [ ] Annotation selection/active state
+  - [ ] Multi-annotation operations (select all on page, bulk delete)
+
+--------------------------------------------------------------------------------
+
+Persistence:
+[ ] Save annotations to IndexedDB on create/update/delete
+[ ] Save notes to OPFS/IndexedDB (using packages/adapters/storage)
+[ ] Load annotations + notes on document open
+[ ] Auto-save debouncing (save 500ms after last change)
+[ ] Migration strategy for future schema changes
+[ ] Error handling for storage quota exceeded
+
+Tests:
+  - Storage contract tests (save/load roundtrip)
+  - Concurrent modification handling
+  - Storage quota error handling
+
+Annotation Management UI:
+[ ] Edit annotation color (click annotation -> color picker)
+[ ] Delete annotation (trash icon in sidebar, or keyboard shortcut)
+[ ] Annotation hover state (highlight on hover)
+[ ] Annotation selection (click to select, show bounds outline)
+[ ] Context menu for annotations (right-click -> edit/delete/copy)
+
+Tests:
+  - [ ] Edit operations update state correctly
+  - [ ] Delete removes from all indices
+  - [ ] Selection state visual feedback
+
+Keyboard Shortcuts:
+[ ] S - Switch to Select tool
+[ ] A - Switch to Area Note tool
+[ ] Escape - Cancel current operation (drawing, selection)
+[ ] Delete/Backspace - Delete selected annotation
+[ ] Cmd/Ctrl+Z - Undo (already supported in state, needs UI binding)
+[ ] Cmd/Ctrl+Shift+Z - Redo
+
+Tests:
+  - Keyboard shortcuts work in all tool modes
+  - Focus management (don't trigger when typing in note editor)
+
+Visual Regression Tests:
+[ ] Set up Playwright for E2E testing
+[ ] Create test PDFs with known content/structure
+[ ] Test: Highlight alignment at 100%, 150%, 200% zoom
+[ ] Test: Highlight alignment at 0°, 90°, 180°, 270° rotation
+[ ] Test: Area note alignment at various zoom/rotation combinations
+[ ] Test: Annotations persist across page navigation
+[ ] Visual snapshot comparisons (Percy, Chromatic, or Playwright screenshots)
+
+Tests:
+  - Regression suite runs in CI
+  - Pixel-perfect comparison with tolerance threshold
+  - Test coverage for all annotation types
+
+Note Editor Integration:
+[ ] Inline note editor (sidebar panel or modal)
+[ ] Edit note title and body
+[ ] Preview markdown rendering
+[ ] Save note changes to storage
+[ ] Show which annotations link to each note
+[ ] Navigate from note to annotation(s)
+
+Tests:
+  - Note updates save correctly
+  - Bidirectional navigation works
+  - Markdown renders safely (XSS prevention)
 
 ================================================================================
 Milestone E: EPUB Engine - Rendering + Anchors                             *M-E*
@@ -76,7 +150,6 @@ Tasks:
 [ ] "Create note at location" parity with PDF
 
 Tests:
-
 - Anchor roundtrip: goTo(anchor) lands in same spine+offset
 
 ================================================================================
@@ -99,7 +172,6 @@ Tasks:
 [ ] Full-text search UI
 
 Tests:
-
 - Index correctness vs fixture corpus
 - Storage contract tests shared across adapters
 
@@ -121,7 +193,6 @@ Tasks:
 [ ] Deterministic output naming + job logs
 
 Tests:
-
 - Golden PDFs (hash by content streams where stable)
 - Invariants: page count/order/rotation after ops
 
@@ -136,7 +207,6 @@ Tasks:
 [ ] Office -> PDF (desktop-first may be more feasible)
 
 Tests:
-
 - Fixture corpus: tables, fonts, scanned pages
 - Regression: output opens in 3+ viewers without warnings
 
@@ -154,7 +224,6 @@ Tasks:
 [ ] Preflight: estimate savings + preview before apply
 
 Tests:
-
 - Size reduction thresholds per fixture class
 - Visual regression for image-heavy docs
 
@@ -171,7 +240,6 @@ Tasks:
 [ ] Anchor mapping from OCR text hits -> page coords
 
 Tests:
-
 - Golden OCR text for a fixed scan set
 - Search hit -> highlight box alignment tests
 
@@ -185,7 +253,6 @@ Tasks:
 [ ] Flatten: make uneditable by baking annotations/edits (explicit tool)
 
 Tests:
-
 - Export determinism: same ops -> stable output
 - Geometry correctness under zoom/rotation (reuse M-C harness)
 
@@ -202,7 +269,6 @@ Tasks:
 [ ] Saved signatures per workspace
 
 Tests:
-
 - Placement invariants across zoom/rotate
 - Export validation: signatures appear in common viewers
 
@@ -216,7 +282,6 @@ Tasks:
 [ ] UI warnings + capability detection
 
 Tests:
-
 - Encrypt/decrypt roundtrip fixtures
 - Permission flags verification
 
@@ -232,7 +297,6 @@ Tasks:
 [ ] Preview and apply as export ops
 
 Tests:
-
 - Visual regression and placement determinism
 
 ================================================================================
@@ -245,7 +309,6 @@ Tasks:
 [ ] Report: per-file success/failure + artifacts
 
 Tests:
-
 - Batch determinism: same inputs -> same outputs
 - Crash-recovery simulation for resumable jobs
 

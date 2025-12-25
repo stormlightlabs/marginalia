@@ -1,3 +1,5 @@
+export * from "./export/export-annotations";
+
 export * from "./pdf/web/annotations";
 export * from "./pdf/web/load";
 export * from "./pdf/web/render";
