@@ -1,6 +1,6 @@
-import { IDBLibrary, OPFSStorage } from "pdfstorm-adapter";
-import type { DocId, DocumentMetadata, DocumentSource, RecentEntry } from "pdfstorm-core";
-import { docId, storageRef } from "pdfstorm-core";
+import { IDBLibrary, OPFSStorage } from "marginalia-adapter";
+import type { DocId, DocumentMetadata, DocumentSource, RecentEntry } from "marginalia-core";
+import { docId, storageRef } from "marginalia-core";
 import { useEffect, useState } from "react";
 
 let libraryInstance: IDBLibrary | null = null;

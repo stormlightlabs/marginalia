@@ -1,5 +1,5 @@
 {
-  "name": "pdfstorm-adapter",
+  "name": "marginalia-adapter",
   "type": "module",
   "version": "0.0.0",
   "description": "A starter for creating a TypeScript package.",
@@ -20,7 +20,7 @@
     "typecheck": "tsc --noEmit",
     "prepublishOnly": "pnpm run build"
   },
-  "dependencies": { "jszip": "^3.10.1", "pdfjs-dist": "^5.4.449", "pdfstorm-core": "workspace:*" },
+  "dependencies": { "jszip": "^3.10.1", "pdfjs-dist": "^5.4.449", "marginalia-core": "workspace:*" },
   "devDependencies": {
     "@types/node": "^25.0.3",
     "bumpp": "^10.3.2",

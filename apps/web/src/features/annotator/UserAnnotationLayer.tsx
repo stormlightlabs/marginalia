@@ -1,6 +1,6 @@
+import type { Annotation } from "marginalia-core";
+import { isAreaNoteAnnotation, isHighlightAnnotation } from "marginalia-core";
 import type { PageViewport } from "pdfjs-dist/types/src/display/display_utils";
-import type { Annotation } from "pdfstorm-core";
-import { isAreaNoteAnnotation, isHighlightAnnotation } from "pdfstorm-core";
 import { useCallback, useEffect, useRef } from "react";
 
 // TODO: move to shared constants

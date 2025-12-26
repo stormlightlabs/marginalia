@@ -1,4 +1,4 @@
-import type { Annotation, DocId, Note } from "pdfstorm-core";
+import type { Annotation, DocId, Note } from "marginalia-core";
 import type { AnnotationTool } from "../../features/annotator/AnnotationToolSelector";
 import { AnnotationToolSelector } from "../../features/annotator/AnnotationToolSelector";
 import { ExportButton } from "./ExportButton";

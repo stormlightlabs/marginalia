@@ -5,8 +5,8 @@
  * in standard formats for portability and backup.
  */
 
-import type { Annotation, Note } from "pdfstorm-core";
-import { serializeNote } from "pdfstorm-core";
+import type { Annotation, Note } from "marginalia-core";
+import { serializeNote } from "marginalia-core";
 
 export interface ExportOptions {
   /**

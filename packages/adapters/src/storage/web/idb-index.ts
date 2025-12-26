@@ -4,9 +4,9 @@
  * Provides document metadata indexing and search capabilities using IndexedDB.
  */
 
-import type { DocId, DocumentMetadata, DocumentSource, LibraryPort, LibraryResult, RecentEntry } from "pdfstorm-core";
+import type { DocId, DocumentMetadata, DocumentSource, LibraryPort, LibraryResult, RecentEntry } from "marginalia-core";
 
-const DB_NAME = "pdfstorm-library";
+const DB_NAME = "marginalia-library";
 const DB_VERSION = 1;
 const STORE_NAME = "recent-documents";
 

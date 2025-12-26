@@ -5,10 +5,10 @@
  * File System Access API's origin-private file system.
  */
 
-import type { StoragePort, StorageRef, StorageResult } from "pdfstorm-core";
-import { storageRef } from "pdfstorm-core";
+import type { StoragePort, StorageRef, StorageResult } from "marginalia-core";
+import { storageRef } from "marginalia-core";
 
-const OPFS_ROOT_DIR = "pdfstorm-documents";
+const OPFS_ROOT_DIR = "marginalia-documents";
 
 declare global {
   interface FileSystemDirectoryHandle {

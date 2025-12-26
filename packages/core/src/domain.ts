@@ -1,8 +1,4 @@
 /**
- * Core domain types for PDFStorm
- */
-
-/**
  * Unique identifier for a document
  *
  * Format: uuid v4 for consistency and collision resistance

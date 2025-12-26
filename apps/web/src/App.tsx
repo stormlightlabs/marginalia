@@ -4,8 +4,8 @@ import {
   loadDocument,
   type OpenFileResult,
   type PdfDocumentHandle,
-} from "pdfstorm-adapter";
-import { type DocId, docId, type RecentEntry } from "pdfstorm-core";
+} from "marginalia-adapter";
+import { type DocId, docId, type RecentEntry } from "marginalia-core";
 import { useCallback, useEffect, useState } from "react";
 import { DropTarget } from "./features/library/DropTarget";
 import { OpenPdfButton } from "./features/library/OpenPdfButton";
@@ -154,7 +154,7 @@ export default function App() {
       <div className="flex flex-col items-center justify-center min-h-screen bg-bg text-text-1 py-8">
         <div className="w-full max-w-4xl px-8">
           <div className="text-center mb-8">
-            <h1 className="text-4xl font-bold mb-4">PDFStorm</h1>
+            <h1 className="text-4xl font-bold mb-4">Marginalia</h1>
             <p className="text-text-2 mb-8">Open a PDF document to get started</p>
             <div className="space-y-4">
               <OpenPdfButton onFileSelected={handleFileSelected} onError={handleError} />

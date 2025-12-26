@@ -1,5 +1,5 @@
-import { downloadBlob, exportAnnotationsAndNotes } from "pdfstorm-adapter";
-import type { Annotation, DocId, Note } from "pdfstorm-core";
+import { downloadBlob, exportAnnotationsAndNotes } from "marginalia-adapter";
+import type { Annotation, DocId, Note } from "marginalia-core";
 import { useCallback, useMemo, useState } from "react";
 
 type ExportButtonProps = { annotations: Annotation[]; notes: Note[]; docId?: DocId; documentTitle?: string };

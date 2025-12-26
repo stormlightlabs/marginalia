@@ -1,4 +1,4 @@
-import type { RecentEntry } from "pdfstorm-core";
+import type { RecentEntry } from "marginalia-core";
 
 type RecentListProps = {
   entries: RecentEntry[];

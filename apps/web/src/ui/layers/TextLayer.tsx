@@ -1,6 +1,6 @@
+import { renderTextLayer } from "marginalia-adapter";
 import type { PDFPageProxy } from "pdfjs-dist";
 import type { PageViewport } from "pdfjs-dist/types/src/display/display_utils";
-import { renderTextLayer } from "pdfstorm-adapter";
 import { useEffect, useRef } from "react";
 
 export function TextLayer({ page, viewport }: { page: PDFPageProxy; viewport: PageViewport }) {

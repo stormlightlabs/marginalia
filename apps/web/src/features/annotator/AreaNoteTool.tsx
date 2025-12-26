@@ -1,5 +1,5 @@
+import type { Rect } from "marginalia-core";
 import type { PageViewport } from "pdfjs-dist/types/src/display/display_utils";
-import type { Rect } from "pdfstorm-core";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 type AreaNoteData = { rect: Rect; page: number };

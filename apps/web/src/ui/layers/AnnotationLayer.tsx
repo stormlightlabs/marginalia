@@ -1,6 +1,6 @@
+import { renderAnnotationLayer } from "marginalia-adapter";
 import type { PDFPageProxy } from "pdfjs-dist";
 import type { PageViewport } from "pdfjs-dist/types/src/display/display_utils";
-import { renderAnnotationLayer } from "pdfstorm-adapter";
 import { useEffect, useRef } from "react";
 
 export function AnnotationLayer({ page, viewport }: { page: PDFPageProxy; viewport: PageViewport }) {

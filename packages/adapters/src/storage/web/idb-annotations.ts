@@ -1,6 +1,6 @@
-import type { Annotation, AnnotationsPort, AnnotationsResult, DocId } from "pdfstorm-core";
+import type { Annotation, AnnotationsPort, AnnotationsResult, DocId } from "marginalia-core";
 
-const DB_NAME = "pdfstorm-annotations";
+const DB_NAME = "marginalia-annotations";
 const DB_VERSION = 1;
 const STORE_NAME = "annotations";
 

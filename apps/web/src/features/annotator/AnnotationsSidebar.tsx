@@ -1,5 +1,5 @@
-import type { Annotation, DocId } from "pdfstorm-core";
-import { isAreaNoteAnnotation, isHighlightAnnotation } from "pdfstorm-core";
+import type { Annotation, DocId } from "marginalia-core";
+import { isAreaNoteAnnotation, isHighlightAnnotation } from "marginalia-core";
 import { useMemo } from "react";
 import { useAppStore, useAppStoreActions } from "../../hooks/store";
 

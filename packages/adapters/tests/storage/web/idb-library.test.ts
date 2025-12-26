@@ -1,5 +1,5 @@
-import { docId } from "pdfstorm-core";
-import type { DocumentMetadata, DocumentSource } from "pdfstorm-core";
+import { docId } from "marginalia-core";
+import type { DocumentMetadata, DocumentSource } from "marginalia-core";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { IDBLibrary } from "../../../src/storage/web/idb-index";
 

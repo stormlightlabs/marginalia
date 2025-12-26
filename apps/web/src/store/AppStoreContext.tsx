@@ -2,8 +2,8 @@
  * React context and hooks for the global application store
  */
 
-import type { DocId } from "pdfstorm-core";
-import { createAppStore } from "pdfstorm-core";
+import type { DocId } from "marginalia-core";
+import { createAppStore } from "marginalia-core";
 import { type ReactNode, useState } from "react";
 import { AppStoreContext } from "../hooks/store";
 import { usePersistence } from "../hooks/usePersistence";

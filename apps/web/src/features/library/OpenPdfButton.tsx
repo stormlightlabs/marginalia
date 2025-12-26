@@ -1,4 +1,4 @@
-import { openFile, type OpenFileResult } from "pdfstorm-adapter";
+import { openFile, type OpenFileResult } from "marginalia-adapter";
 
 type OpenPdfButtonProps = { onFileSelected: (file: OpenFileResult) => void; onError: (error: Error) => void };
 

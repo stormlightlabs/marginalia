@@ -1,4 +1,4 @@
-import type { Color } from "pdfstorm-core";
+import type { Color } from "marginalia-core";
 import { useState } from "react";
 
 interface HighlightToolbarProps {

@@ -3,7 +3,7 @@ import { userEvent } from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
 import { OpenPdfButton } from "./OpenPdfButton";
 
-vi.mock("pdfstorm-adapter", () => ({ openFile: vi.fn() }));
+vi.mock("marginalia-adapter", () => ({ openFile: vi.fn() }));
 
 describe("OpenPdfButton", () => {
   test("renders button with correct text", () => {
@@ -24,7 +24,7 @@ describe("OpenPdfButton", () => {
     const mockFile = new File(["test"], "test.pdf", { type: "application/pdf" });
     const mockResult = { file: mockFile };
 
-    const { openFile } = await import("pdfstorm-adapter");
+    const { openFile } = await import("marginalia-adapter");
     vi.mocked(openFile).mockResolvedValue([mockResult]);
 
     render(<OpenPdfButton onFileSelected={mockOnFileSelected} onError={mockOnError} />);
@@ -41,7 +41,7 @@ describe("OpenPdfButton", () => {
     const mockOnFileSelected = vi.fn();
     const mockOnError = vi.fn();
 
-    const { openFile } = await import("pdfstorm-adapter");
+    const { openFile } = await import("marginalia-adapter");
     vi.mocked(openFile).mockResolvedValue([]);
 
     render(<OpenPdfButton onFileSelected={mockOnFileSelected} onError={mockOnError} />);
@@ -59,7 +59,7 @@ describe("OpenPdfButton", () => {
     const mockOnError = vi.fn();
 
     const error = new Error("File selection failed");
-    const { openFile } = await import("pdfstorm-adapter");
+    const { openFile } = await import("marginalia-adapter");
     vi.mocked(openFile).mockRejectedValue(error);
 
     render(<OpenPdfButton onFileSelected={mockOnFileSelected} onError={mockOnError} />);
@@ -79,7 +79,7 @@ describe("OpenPdfButton", () => {
     const abortError = new Error("User cancelled");
     abortError.name = "AbortError";
 
-    const { openFile } = await import("pdfstorm-adapter");
+    const { openFile } = await import("marginalia-adapter");
     vi.mocked(openFile).mockRejectedValue(abortError);
 
     render(<OpenPdfButton onFileSelected={mockOnFileSelected} onError={mockOnError} />);

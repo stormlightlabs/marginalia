@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { docId } from "pdfstorm-core";
-import type { RecentEntry } from "pdfstorm-core";
+import { docId } from "marginalia-core";
+import type { RecentEntry } from "marginalia-core";
 import { describe, expect, test, vi } from "vitest";
 import { RecentList } from "./RecentList";
 

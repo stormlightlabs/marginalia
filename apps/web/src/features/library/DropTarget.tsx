@@ -1,4 +1,4 @@
-import type { OpenFileResult } from "pdfstorm-adapter";
+import type { OpenFileResult } from "marginalia-adapter";
 import { useState } from "react";
 
 type DropTargetProps = {

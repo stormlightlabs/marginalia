@@ -1,5 +1,5 @@
+import { renderPageToImage } from "marginalia-adapter";
 import type { PDFDocumentProxy } from "pdfjs-dist";
-import { renderPageToImage } from "pdfstorm-adapter";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { LoadingSpinner } from "../LoadingSpinner";
 

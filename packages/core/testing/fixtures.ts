@@ -1,19 +1,18 @@
 /**
- * Test fixtures for PDFStorm domain model
- *
  * Organized fixture sets for:
  * - Library entries (PDF and EPUB documents)
  * - Annotations (Highlight, AreaNote, Ink, Bookmark)
  * - Notes (Markdown files with frontmatter)
  */
 
-import type {
-  Annotation,
-  AreaNoteAnnotation,
-  BookmarkAnnotation,
-  Document,
-  HighlightAnnotation,
-  InkAnnotation,
+import {
+  type Annotation,
+  type AreaNoteAnnotation,
+  type BookmarkAnnotation,
+  docId,
+  type Document,
+  type HighlightAnnotation,
+  type InkAnnotation,
 } from "../src/domain";
 import type { Note } from "../src/markdown";
 
@@ -21,7 +20,7 @@ import type { Note } from "../src/markdown";
  * Sample PDF document in library
  */
 export const pdfDocument: Document = {
-  id: "doc-pdf-001",
+  id: docId("doc-pdf-001"),
   kind: "pdf",
   source: { type: "tauri-path", path: "/Users/test/Documents/research-paper.pdf" },
   metadata: {
@@ -41,9 +40,9 @@ export const pdfDocument: Document = {
  * Sample EPUB document in library
  */
 export const epubDocument: Document = {
-  id: "doc-epub-001",
+  id: docId("doc-epub-001"),
   kind: "epub",
-  source: { type: "file-handle", handle: "file-handle-xyz789" },
+  source: { type: "tauri-path", path: "file-handle-xyz789" },
   metadata: {
     title: "The Art of Programming",
     authors: ["Robert C. Martin"],
@@ -58,7 +57,7 @@ export const epubDocument: Document = {
  * PDF document with minimal metadata
  */
 export const minimalPdfDocument: Document = {
-  id: "doc-pdf-minimal",
+  id: docId("doc-pdf-minimal"),
   kind: "pdf",
   source: { type: "tauri-path", path: "/tmp/untitled.pdf" },
   metadata: { title: "untitled.pdf", authors: [], lastOpenedAt: "2025-01-15T12:00:00Z" },
@@ -75,7 +74,7 @@ export const libraryFixtures = { pdf: pdfDocument, epub: epubDocument, minimal: 
 export const highlightWithQuads: HighlightAnnotation = {
   id: "hl-001",
   type: "highlight",
-  docId: "doc-pdf-001",
+  docId: docId("doc-pdf-001"),
   page: 5,
   quadPoints: [[{ x: 100.5, y: 200.3 }, { x: 450.8, y: 200.3 }, { x: 450.8, y: 220.9 }, { x: 100.5, y: 220.9 }], [
     { x: 100.5, y: 180.1 },
@@ -95,7 +94,7 @@ export const highlightWithQuads: HighlightAnnotation = {
 export const highlightWithRects: HighlightAnnotation = {
   id: "hl-002",
   type: "highlight",
-  docId: "doc-pdf-001",
+  docId: docId("doc-pdf-001"),
   page: 8,
   rects: [{ x1: 50.0, y1: 300.0, x2: 500.0, y2: 320.0 }, { x1: 50.0, y1: 280.0, x2: 480.0, y2: 300.0 }],
   color: "rgba(255, 235, 59, 0.4)",
@@ -109,7 +108,7 @@ export const highlightWithRects: HighlightAnnotation = {
 export const highlightWithNote: HighlightAnnotation = {
   id: "hl-003",
   type: "highlight",
-  docId: "doc-pdf-001",
+  docId: docId("doc-pdf-001"),
   page: 12,
   quadPoints: [[{ x: 120.0, y: 400.0 }, { x: 480.0, y: 400.0 }, { x: 480.0, y: 420.0 }, { x: 120.0, y: 420.0 }]],
   color: "#4caf50",
@@ -125,7 +124,7 @@ export const highlightWithNote: HighlightAnnotation = {
 export const areaNoteAnnotation: AreaNoteAnnotation = {
   id: "area-001",
   type: "area-note",
-  docId: "doc-pdf-001",
+  docId: docId("doc-pdf-001"),
   page: 15,
   rect: { x1: 100.0, y1: 200.0, x2: 400.0, y2: 500.0 },
   noteId: "note-002",
@@ -140,7 +139,7 @@ export const areaNoteAnnotation: AreaNoteAnnotation = {
 export const inkAnnotation: InkAnnotation = {
   id: "ink-001",
   type: "ink",
-  docId: "doc-pdf-001",
+  docId: docId("doc-pdf-001"),
   page: 20,
   strokes: [{
     points: [{ x: 100.0, y: 100.0 }, { x: 105.5, y: 103.2 }, { x: 112.3, y: 108.7 }, { x: 120.0, y: 115.0 }, {
@@ -160,7 +159,7 @@ export const inkAnnotation: InkAnnotation = {
 export const pdfBookmark: BookmarkAnnotation = {
   id: "bm-001",
   type: "bookmark",
-  docId: "doc-pdf-001",
+  docId: docId("doc-pdf-001"),
   location: { type: "pdf", page: 25, point: { x: 100.0, y: 700.0 } },
   label: "Chapter 5: Advanced Topics",
   createdAt: "2025-01-20T15:45:00Z",
@@ -173,7 +172,7 @@ export const pdfBookmark: BookmarkAnnotation = {
 export const epubBookmark: BookmarkAnnotation = {
   id: "bm-002",
   type: "bookmark",
-  docId: "doc-epub-001",
+  docId: docId("doc-epub-001"),
   location: { type: "epub", cfi: "/6/4[chap05ref]!/4/2/48/1:125" },
   label: "Interesting quote about clean code",
   createdAt: "2025-01-20T16:00:00Z",
@@ -280,7 +279,7 @@ export const pdfAnchoredNote: Note = {
     updated_at: "2025-01-20T15:00:00Z",
     title: "Important Finding from Paper",
     links: [],
-    anchors: [{ docId: "doc-pdf-001", page: 12, rect: { x1: 120.0, y1: 400.0, x2: 480.0, y2: 420.0 } }],
+    anchors: [{ docId: docId("doc-pdf-001"), page: 12, rect: { x1: 120.0, y1: 400.0, x2: 480.0, y2: 420.0 } }],
     tags: ["research", "neural-networks"],
   },
   body: `# Important Finding from Paper
@@ -304,7 +303,7 @@ export const epubAnchoredNote: Note = {
     updated_at: "2025-01-20T16:00:00Z",
     title: "Memorable Passage",
     links: [],
-    anchors: [{ docId: "doc-epub-001", epubCfi: "/6/4[chap05ref]!/4/2/48/1:125" }],
+    anchors: [{ docId: docId("doc-epub-001"), epubCfi: "/6/4[chap05ref]!/4/2/48/1:125" }],
     tags: ["programming", "philosophy"],
   },
   body: `# Memorable Passage
@@ -326,8 +325,8 @@ export const complexNote: Note = {
     updated_at: "2025-01-20T17:30:00Z",
     title: "Comparative Analysis: Two Approaches",
     links: ["note-paper-a", "note-paper-b"],
-    anchors: [{ docId: "doc-pdf-001", page: 5, rect: { x1: 100.5, y1: 200.3, x2: 450.8, y2: 220.9 } }, {
-      docId: "doc-pdf-002",
+    anchors: [{ docId: docId("doc-pdf-001"), page: 5, rect: { x1: 100.5, y1: 200.3, x2: 450.8, y2: 220.9 } }, {
+      docId: docId("doc-pdf-002"),
       page: 8,
       rect: { x1: 75.0, y1: 300.0, x2: 525.0, y2: 350.0 },
     }],
@@ -367,13 +366,10 @@ export const noteFixtures = {
   complex: complexNote,
 };
 
-/**
- * Markdown examples for roundtrip testing
- */
 export const markdownExamples = { simple: simpleNoteMarkdown };
 
 /**
- * Complete fixture set for comprehensive testing
+ * Fixture set
  */
 export const fixtures = {
   library: libraryFixtures,

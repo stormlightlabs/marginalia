@@ -4,7 +4,7 @@ import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
 import { describe, expect, it, vi } from "vitest";
 import { PageThumbnails } from "./PageThumbnails";
 
-vi.mock("pdfstorm-adapter", () => ({
+vi.mock("marginalia-adapter", () => ({
   renderPageToImage: vi.fn(async () => {
     const canvas = document.createElement("canvas");
     canvas.width = 100;

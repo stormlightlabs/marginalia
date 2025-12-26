@@ -1,4 +1,6 @@
-# PDFStorm2
+# Marginalia
+
+Marginalia is a PDF/EPUB reader and annotator application
 
 ## Markdown
 

@@ -9,7 +9,7 @@ type ZoomControlsProps = {
   maxScale?: number;
 };
 
-// TODO: use SCALE_PRESETS from pdfstorm-adapter
+// TODO: use SCALE_PRESETS from marginalia-adapter
 const ZOOM_LEVELS = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 3.0, 4.0];
 const ZOOM_STEP = 0.1;
 

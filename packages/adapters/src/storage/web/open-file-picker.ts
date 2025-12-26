@@ -165,7 +165,7 @@ function generateHandleId(handle: FileSystemFileHandle): string {
  * Stores FileSystemFileHandle objects in IndexedDB for later retrieval.
  */
 export class FileHandleStore {
-  private static DB_NAME = "pdfstorm-file-handles";
+  private static DB_NAME = "marginalia-file-handles";
   private static STORE_NAME = "handles";
   private db: IDBDatabase | null = null;
 

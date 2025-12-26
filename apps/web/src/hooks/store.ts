@@ -1,4 +1,11 @@
-import { type Annotation, type AnyCommand, applyCommand, type AppState, type AppStore, type Note } from "pdfstorm-core";
+import {
+  type Annotation,
+  type AnyCommand,
+  applyCommand,
+  type AppState,
+  type AppStore,
+  type Note,
+} from "marginalia-core";
 import { createContext, useContext } from "react";
 import { useStore } from "zustand";
 

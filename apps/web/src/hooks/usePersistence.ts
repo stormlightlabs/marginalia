@@ -1,5 +1,5 @@
-import { IDBAnnotations } from "pdfstorm-adapter";
-import type { Annotation, AnyCommand, AppStore, DocId } from "pdfstorm-core";
+import { IDBAnnotations } from "marginalia-adapter";
+import type { Annotation, AnyCommand, AppStore, DocId } from "marginalia-core";
 import { useEffect, useRef } from "react";
 
 const SAVE_DEBOUNCE_MS = 500;
@@ -127,7 +127,7 @@ export function usePersistedActions(store: AppStore) {
         timestamp: new Date().toISOString(),
       };
 
-      const { applyCommand } = await import("pdfstorm-core");
+      const { applyCommand } = await import("marginalia-core");
       const newState = applyCommand(currentState, command);
       store.setState(newState);
 
@@ -145,7 +145,7 @@ export function usePersistedActions(store: AppStore) {
         timestamp: new Date().toISOString(),
       };
 
-      const { applyCommand } = await import("pdfstorm-core");
+      const { applyCommand } = await import("marginalia-core");
       const newState = applyCommand(currentState, command);
       store.setState(newState);
 
@@ -164,7 +164,7 @@ export function usePersistedActions(store: AppStore) {
         timestamp: new Date().toISOString(),
       };
 
-      const { applyCommand } = await import("pdfstorm-core");
+      const { applyCommand } = await import("marginalia-core");
       const newState = applyCommand(currentState, command);
       store.setState(newState);
 

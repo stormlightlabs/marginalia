@@ -1,4 +1,4 @@
-import { storageRef } from "pdfstorm-core";
+import { storageRef } from "marginalia-core";
 import { beforeEach, describe, expect, test } from "vitest";
 import { OPFSStorage } from "../../../src/storage/web/opfs-store";
 

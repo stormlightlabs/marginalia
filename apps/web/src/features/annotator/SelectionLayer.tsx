@@ -1,5 +1,5 @@
+import type { QuadPoints, Rect } from "marginalia-core";
 import type { PageViewport } from "pdfjs-dist/types/src/display/display_utils";
-import type { QuadPoints, Rect } from "pdfstorm-core";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 interface TextSelection {

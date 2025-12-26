@@ -1,5 +1,5 @@
+import { createViewport, DEFAULT_PAGE_DIMENSION, docId as toDocId, type PageDimensions } from "marginalia-core";
 import type { PDFDocumentProxy } from "pdfjs-dist";
-import { createViewport, DEFAULT_PAGE_DIMENSION, docId as toDocId, type PageDimensions } from "pdfstorm-core";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnnotationsSidebar } from "../../features/annotator/AnnotationsSidebar";
 import type { AnnotationTool } from "../../features/annotator/AnnotationToolSelector";

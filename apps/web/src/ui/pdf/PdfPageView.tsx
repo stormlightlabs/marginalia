@@ -1,4 +1,3 @@
-import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
 import {
   type Annotation,
   type AppState,
@@ -9,7 +8,8 @@ import {
   type HighlightAnnotation,
   type QuadPoints,
   type Rect,
-} from "pdfstorm-core";
+} from "marginalia-core";
+import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { AnnotationTool } from "../../features/annotator/AnnotationToolSelector";
 import { AreaNoteTool } from "../../features/annotator/AreaNoteTool";
