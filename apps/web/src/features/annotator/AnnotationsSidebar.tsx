@@ -91,7 +91,7 @@ export function AnnotationsSidebar(
   return (
     <div className="flex flex-col h-full">
       {isMultiSelectMode && (
-        <div className="flex items-center justify-between px-4 py-2 bg-primary/10 border-b border-border">
+        <div className="flex items-center justify-between px-4 py-2 bg-primary/50 border-b border-border">
           <div className="flex items-center gap-2">
             <span className="text-sm font-medium text-primary">{selectedAnnotationIds.size} selected</span>
             <button
@@ -131,7 +131,7 @@ export function AnnotationsSidebar(
         </div>
       )}
 
-      <div className="flex items-center justify-between px-4 py-3 border-b border-border">
+      <div className="flex items-center justify-between p-4 border-b border-border">
         <div>
           <h2 className="text-sm font-semibold text-text-1">Annotations</h2>
           <p className="text-xs text-text-2">
@@ -151,7 +151,7 @@ export function AnnotationsSidebar(
       <div className="flex-1 overflow-y-auto">
         {annotationsByPage.size === 0
           ? (
-            <div className="flex flex-col items-center justify-center h-full text-center px-4">
+            <div className="flex flex-col items-center justify-center h-full text-center p-4">
               <i className="i-bi-sticky w-12 h-12 text-text-3 mb-3" />
               <p className="text-sm text-text-2 mb-1">No annotations yet</p>
               <p className="text-xs text-text-3">
@@ -164,13 +164,13 @@ export function AnnotationsSidebar(
               {Array.from(annotationsByPage.entries()).map(([page, pageAnnotations]) => (
                 <div key={page} className="mb-4">
                   <div
-                    className={`px-4 py-2 text-xs font-semibold sticky top-0 bg-surface-1 border-b border-border ${
+                    className={`p-4 text-xs font-semibold sticky top-0 bg-surface-1 border-b border-border ${
                       currentPage === page + 1 ? "text-primary" : "text-text-2"
                     }`}>
                     Page {page + 1}
                   </div>
 
-                  <div className="space-y-1 px-2 py-1">
+                  <div className="space-y-2 p-2">
                     {pageAnnotations.map((annotation) => (
                       <AnnotationItem
                         key={annotation.id}
@@ -293,11 +293,11 @@ function AnnotationItem(
     <>
       {ContextMenuComponent}
       <div
-        className={`w-full px-3 py-2 rounded transition-colors group ${
+        className={`w-full px-3 py-2 rounded transition-colors group ring-1 ring-surface-2 ${
           isSelected
-            ? "bg-surface-2 ring-1 ring-primary"
+            ? "bg-surface-2 ring-primary"
             : isMultiSelected
-            ? "bg-primary/10 ring-1 ring-primary"
+            ? "bg-primary/10 ring-primary"
             : "hover:bg-surface-2"
         }`}
         onContextMenu={handleContextMenu}>
@@ -310,8 +310,8 @@ function AnnotationItem(
             }}
             className="shrink-0 mt-0.5">
             <div
-              className={`w-4 h-4 rounded border-2 flex items-center justify-center transition-colors ${
-                isMultiSelected ? "bg-primary border-primary" : "border-border hover:border-primary"
+              className={`w-4 h-4 rounded bg-primary border-2 flex items-center justify-center transition-colors ${
+                isMultiSelected ? "border-info hover:border-primary" : "border-info hover:border-primary"
               }`}>
               {isMultiSelected && <i className="i-bi-check text-white w-3 h-3" />}
             </div>

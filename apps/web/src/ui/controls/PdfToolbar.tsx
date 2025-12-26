@@ -50,49 +50,59 @@ export function PdfToolbar(
   }: PdfToolbarProps,
 ) {
   return (
-    <div className="flex items-center justify-between px-4 py-2 bg-surface-1 border-b border-border">
-      <div className="flex items-center gap-4">
+    <div className="flex items-center justify-between px-4 py-2.5 bg-surface-1 border-b border-border">
+      <div className="flex items-center gap-3">
+        {onBackToLibrary && (
+          <button
+            onClick={onBackToLibrary}
+            className="flex items-center gap-2 px-3 py-1.5 bg-surface-1 text-text-1 border border-border rounded hover:bg-surface-2 transition-colors"
+            title="Back to Library">
+            <i className="i-bi-arrow-left w-4 h-4" />
+          </button>
+        )}
         {onToggleThumbnails && (
           <button
             onClick={onToggleThumbnails}
-            className="px-2 py-1 text-sm bg-bg hover:bg-surface-1 border border-border rounded transition-colors"
+            className="flex items-center gap-2 px-3 py-1.5 text-sm bg-surface-1 hover:bg-surface-2 border border-border rounded transition-colors"
             title={showThumbnails ? "Hide thumbnails" : "Show thumbnails"}>
-            {showThumbnails ? "☰ Hide" : "☰ Thumbnails"}
+            <i className="i-bi-layout-sidebar w-4 h-4" />
+            <span className="hidden md:inline">Thumbnails</span>
           </button>
         )}
         {onToggleAnnotations && (
           <button
             onClick={onToggleAnnotations}
-            className="px-2 py-1 text-sm bg-bg hover:bg-surface-1 border border-border rounded transition-colors"
-            title={showAnnotations ? "Hide annotations" : "Show annotations"}>
-            {showAnnotations ? "📝 Hide" : "📝 Annotations"}
+            className="flex items-center gap-2 px-3 py-1.5 text-sm bg-surface-1 hover:bg-surface-2 border border-border rounded transition-colors"
+            title={showAnnotations ? "Hide annotations sidebar" : "Show annotations sidebar"}>
+            <i className="i-bi-card-list w-4 h-4" />
+            <span className="hidden md:inline">Sidebar</span>
           </button>
         )}
-        {documentTitle && (
-          <h1 className="text-sm font-medium text-text-1 truncate max-w-xs" title={documentTitle}>{documentTitle}</h1>
-        )}
+        {
+          /* {documentTitle && (
+          <>
+            <div className="w-px h-6 bg-border hidden md:block" />
+            <h1 className="text-sm font-medium text-text-1 truncate max-w-xs hidden md:block" title={documentTitle}>
+              {documentTitle}
+            </h1>
+          </>
+        )} */
+        }
       </div>
 
-      <div className="flex items-center gap-6">
+      <div className="flex items-center gap-4">
         <PageControls currentPage={currentPage} totalPages={totalPages} onPageChange={onPageChange} />
-        <div className="w-px h-6 bg-border" />
-        <AnnotationToolSelector currentTool={currentTool} onToolChange={onToolChange} />
-        <div className="w-px h-6 bg-border" />
+        <div className="w-px h-6 bg-border hidden lg:block" />
+        <div className="hidden lg:block">
+          <AnnotationToolSelector currentTool={currentTool} onToolChange={onToolChange} />
+        </div>
+        <div className="w-px h-6 bg-border hidden lg:block" />
         <ZoomControls scale={scale} onScaleChange={onScaleChange} />
-        <div className="w-px h-6 bg-border" />
+        <div className="w-px h-6 bg-border hidden lg:block" />
         <RotateButton rotation={rotation} onRotationChange={onRotationChange} />
       </div>
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-2">
         <ExportButton annotations={annotations} notes={notes} docId={docId} documentTitle={documentTitle} />
-        {onBackToLibrary && (
-          <button
-            onClick={onBackToLibrary}
-            className="flex items-center gap-2 px-4 py-1.5 bg-surface-1 text-text-1 border border-border rounded hover:bg-surface-2 transition-colors"
-            title="Back to Library">
-            <span className="i-bi-arrow-left w-3 h-3" />
-            <span>Back to Library</span>
-          </button>
-        )}
       </div>
     </div>
   );

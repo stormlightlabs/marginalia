@@ -295,8 +295,8 @@ export function PdfViewer(
                   onClick={() => setSidebarPanel("annotations")}
                   className={`flex-1 px-4 py-2 text-sm font-medium transition-colors ${
                     sidebarPanel === "annotations"
-                      ? "text-primary border-b-2 border-primary bg-surface-2"
-                      : "text-text-2 hover:text-text-1 hover:bg-surface-2"
+                      ? "text-primary border-b-2 border-primary bg-surface-1"
+                      : "text-text-2 border-b-2 border-transparent hover:text-text-1 hover:border-b-accent"
                   }`}>
                   Annotations
                 </button>
@@ -304,14 +304,14 @@ export function PdfViewer(
                   onClick={() => setSidebarPanel("notes")}
                   className={`flex-1 px-4 py-2 text-sm font-medium transition-colors ${
                     sidebarPanel === "notes"
-                      ? "text-primary border-b-2 border-primary bg-surface-2"
-                      : "text-text-2 hover:text-text-1 hover:bg-surface-2"
+                      ? "text-primary border-b-2 border-primary bg-surface-1"
+                      : "text-text-2 border-b-2 border-transparent hover:text-text-1 hover:border-b-accent"
                   }`}>
                   Notes
                 </button>
                 <button
                   onClick={() => setShowAnnotations(false)}
-                  className="p-2 text-text-2 hover:text-text-1 hover:bg-surface-2 transition-colors"
+                  className="flex items-center p-2 text-text-2 hover:text-text-1 hover:bg-surface-2 transition-colors"
                   title="Close sidebar">
                   <i className="i-bi-x w-4 h-4" />
                 </button>
@@ -326,14 +326,12 @@ export function PdfViewer(
                       docId={docIdValue}
                       currentPage={currentPage}
                       totalPages={doc.numPages}
-                      onNavigateToAnnotation={setCurrentPage}
-                      onClose={undefined} />
+                      onNavigateToAnnotation={setCurrentPage} />
                   )
                   : (
                     <NotePanel
                       docId={docIdValue}
                       annotations={allAnnotations}
-                      onClose={undefined}
                       onNavigateToAnnotation={(annotationId) => {
                         const annotation = allAnnotations.find((a) => a.id === annotationId);
                         if (annotation && "page" in annotation) {

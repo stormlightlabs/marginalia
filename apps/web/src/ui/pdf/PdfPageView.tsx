@@ -63,7 +63,7 @@ export function PdfPageView(
     });
     return result;
   }, [annotationIds, annotationsMap]);
-  const { addAnnotation, addNote, selectAnnotation, hoverAnnotation } = useAppStoreActions();
+  const { addAnnotation, addNote, selectAnnotation, hoverAnnotation, updateAnnotation } = useAppStoreActions();
 
   useEffect(() => {
     let cancelled = false;
@@ -166,6 +166,10 @@ export function PdfPageView(
     addNote(note);
   }, [addAnnotation, addNote, docIdValue]);
 
+  const handleAnnotationMove = useCallback((annotationId: string, newRect: Rect) => {
+    updateAnnotation(annotationId, { rect: newRect });
+  }, [updateAnnotation]);
+
   if (error) {
     return (
       <div style={{ padding: 12 }}>
@@ -206,7 +210,8 @@ export function PdfPageView(
           selectedAnnotationId={selectedAnnotationId}
           hoveredAnnotationId={hoveredAnnotationId}
           onAnnotationHover={hoverAnnotation}
-          onAnnotationClick={selectAnnotation} />
+          onAnnotationClick={selectAnnotation}
+          onAnnotationMove={handleAnnotationMove} />
         {currentTool === "select" && (
           <SelectionLayer viewport={viewport} pageNumber={pageNumber} onSelectionComplete={handleSelectionComplete} />
         )}

@@ -35,9 +35,10 @@ export function PageControls({ currentPage, totalPages, onPageChange }: PageCont
       <button
         onClick={handlePrevious}
         disabled={currentPage <= 1}
-        className="flex items-center px-3 py-2.5 bg-surface-1 text-text-1 border border-border rounded hover:bg-surface-2 disabled:opacity-50 disabled:cursor-not-allowed"
-        aria-label="Previous page">
-        <i className="i-bi-arrow-left-circle w-3 h-3" />
+        className="flex items-center px-3 py-1.5 bg-surface-1 text-text-1 border border-border rounded hover:bg-surface-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+        aria-label="Previous page"
+        title="Previous page">
+        <i className="i-bi-chevron-left w-4 h-4" />
       </button>
 
       <div className="flex items-center gap-2">
@@ -50,18 +51,19 @@ export function PageControls({ currentPage, totalPages, onPageChange }: PageCont
             onBlur={() => setInputValue("")}
             min={1}
             max={totalPages}
-            className="w-16 px-2 py-1.5 bg-surface-1 text-text-1 border border-border rounded text-sm text-center"
+            className="w-16 px-2 py-1.5 bg-surface-1 text-text-1 border border-border rounded text-sm text-center focus:ring-2 focus:ring-primary/50 focus:border-primary transition-colors"
             aria-label="Current page" />
         </form>
-        <span className="text-sm text-text-2">/ {totalPages}</span>
+        <span className="text-sm text-text-2 font-medium">/ {totalPages}</span>
       </div>
 
       <button
         onClick={handleNext}
         disabled={currentPage >= totalPages}
-        className="flex items-center px-3 py-2.5 bg-surface-1 text-text-1 border border-border rounded hover:bg-surface-2 disabled:opacity-50 disabled:cursor-not-allowed"
-        aria-label="Next page">
-        <i className="i-bi-arrow-right-circle w-3 h-3" />
+        className="flex items-center px-3 py-1.5 bg-surface-1 text-text-1 border border-border rounded hover:bg-surface-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+        aria-label="Next page"
+        title="Next page">
+        <i className="i-bi-chevron-right w-4 h-4" />
       </button>
     </div>
   );

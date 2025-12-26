@@ -107,14 +107,14 @@ export function NotePanel({ docId, annotations, onClose, onNavigateToAnnotation 
         <div className="flex items-center gap-2">
           <button
             onClick={() => handleCreateNote()}
-            className="p-1.5 text-primary hover:bg-surface-2 rounded transition-colors"
+            className="flex items-center p-2 text-primary hover:bg-surface-2 rounded transition-colors"
             title="Create new note">
             <i className="i-bi-plus-lg w-4 h-4" />
           </button>
           {onClose && (
             <button
               onClick={onClose}
-              className="p-1 text-text-2 hover:text-text-1 hover:bg-surface-2 rounded transition-colors"
+              className="flex items-center p-2 text-text-2 hover:text-text-1 hover:bg-surface-2 rounded transition-colors"
               title="Close panel">
               <i className="i-bi-x w-4 h-4" />
             </button>

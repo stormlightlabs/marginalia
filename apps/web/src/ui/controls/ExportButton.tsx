@@ -42,9 +42,9 @@ export function ExportButton({ annotations, notes, docId, documentTitle }: Expor
         }`}
         title={hasData ? "Export annotations and notes" : "No annotations to export"}>
         <i className="i-bi-download w-4 h-4" />
-        <span>Export</span>
-        {!isExporting && <i className="i-bi-chevron-down w-3 h-3" />}
-        {isExporting && <i className="i-bi-arrow-clockwise w-3 h-3 animate-spin" />}
+        <span className="hidden lg:inline">Export</span>
+        {!isExporting && <i className="i-bi-chevron-down w-4 h-4" />}
+        {isExporting && <i className="i-bi-arrow-clockwise w-4 h-4 animate-spin" />}
       </button>
 
       {isOpen && hasData && (

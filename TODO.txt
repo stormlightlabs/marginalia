@@ -51,9 +51,6 @@ Tests:
 [ ] Persistence: reload produces byte-identical note frontmatter ordering
     (serializeNote is deterministic; roundtrip tests TODO)
 
-[ ] Move Annotations
-   - Requires drag-and-drop interaction in canvas
-   - Need coordinate transformation logic to update PDF coordinates
 [ ] Persistence Integration: Store actions implemented but not wired to IDBNotes
    - Need usePersistence hook to sync store state with IDBNotes
    - Auto-save on note changes
