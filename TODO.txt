@@ -38,52 +38,34 @@ Milestone D: PDF Annotations MVP - Highlight + Area Notes + Export         *M-D*
 
 Goal: Baseline reader/annotator with Markdown-linked notes.
 
-Tests:
-[ ] Persistence: reload produces byte-identical note frontmatter ordering
-    (serializeNote is deterministic; roundtrip tests TODO)
-
---------------------------------------------------------------------------------
-
 Persistence:
-[ ] Save notes to OPFS/IndexedDB (using packages/adapters/storage)
-[ ] Migration strategy for future schema changes
-
-Tests:
-[ ] Concurrent modification handling
-
-Annotation Management UI:
-[x] Edit annotation color (click annotation -> color picker)
-[x] Delete annotation (trash icon in sidebar, or keyboard shortcut)
-[x] Annotation hover state (highlight on hover)
-[x] Annotation selection (click to select, show bounds outline)
-[ ] Context menu for annotations (right-click -> edit/delete/copy)
-[ ] Move annotations
-[ ] Multi-annotation operations (select all on page, bulk delete)
+[ ] Migration strategy for future schema changes (TODO: versioning logic)
 
 Keyboard Shortcuts:
 [ ] Cmd/Ctrl+Z - Undo (Requires history stack)
 [ ] Cmd/Ctrl+Shift+Z - Redo (Requires history stack)
 
-Visual Regression Tests:
-[ ] Set up Playwright for E2E testing
-[ ] Create test PDFs with known content/structure
-[ ] Test: Highlight alignment at 100%, 150%, 200% zoom
-[ ] Test: Highlight alignment at 0°, 90°, 180°, 270° rotation
-[ ] Test: Area note alignment at various zoom/rotation combinations
-[ ] Test: Annotations persist across page navigation
-
-Note Editor Integration:
-[ ] Inline note editor (sidebar panel or modal)
-[ ] Edit note title and body
-[ ] Preview markdown rendering
-[ ] Save note changes to storage
-[ ] Show which annotations link to each note
-[ ] Navigate from note to annotation(s)
-
 Tests:
-  - Note updates save correctly
-  - Bidirectional navigation works
-  - Markdown renders safely (XSS prevention)
+[ ] Note updates save correctly (E2E test TODO)
+[ ] Bidirectional navigation works (E2E test TODO)
+[ ] Persistence: reload produces byte-identical note frontmatter ordering
+    (serializeNote is deterministic; roundtrip tests TODO)
+
+[ ] Move Annotations
+   - Requires drag-and-drop interaction
+   - Need coordinate transformation logic to update PDF coordinates
+[ ] Multi-annotation Operations
+   - Requires multi-select state management
+   - Bulk operations (delete, color change, export)
+[ ] Note Panel Integration
+   - NotePanel component exists but needs integration with PdfViewer
+   - Need to add tab/panel switching in sidebar (Annotations vs Notes)
+[ ] Persistence Integration: Store actions implemented but not wired to IDBNotes
+   - Need usePersistence hook to sync store state with IDBNotes
+   - Auto-save on note changes
+   - Initial load from IDBNotes on app start
+[ ] History Stack (Undo/Redo)
+   - Requires command history management
 
 ================================================================================
 Milestone E: EPUB Engine - Rendering + Anchors                             *M-E*

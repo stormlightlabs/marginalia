@@ -83,5 +83,35 @@ export function useAppStoreActions() {
       const newState = applyCommand(currentState, { type: "notes/addNote", note, timestamp: new Date().toISOString() });
       store.setState(newState);
     },
+    updateNote: (noteId: string, updates: Partial<Note>) => {
+      const currentState = store.getState();
+      const existingNote = currentState.notes.notes.get(noteId);
+      const updatedFrontmatter = updates.frontmatter
+        ? {
+          ...existingNote?.frontmatter,
+          ...updates.frontmatter,
+          updated_at: new Date().toISOString(),
+        }
+        : existingNote?.frontmatter
+        ? { ...existingNote.frontmatter, updated_at: new Date().toISOString() }
+        : undefined;
+
+      const newState = applyCommand(currentState, {
+        type: "notes/updateNote",
+        noteId,
+        updates: { ...updates, frontmatter: updatedFrontmatter },
+        timestamp: new Date().toISOString(),
+      });
+      store.setState(newState);
+    },
+    deleteNote: (noteId: string) => {
+      const currentState = store.getState();
+      const newState = applyCommand(currentState, {
+        type: "notes/removeNote",
+        noteId,
+        timestamp: new Date().toISOString(),
+      });
+      store.setState(newState);
+    },
   };
 }

@@ -1,6 +1,7 @@
 import type { Annotation, DocId } from "marginalia-core";
-import { isAreaNoteAnnotation, isHighlightAnnotation } from "marginalia-core";
+import { createNote, isAreaNoteAnnotation, isHighlightAnnotation } from "marginalia-core";
 import { useMemo } from "react";
+import { useContextMenu } from "../../hooks/context-menu";
 import { useAppStore, useAppStoreActions } from "../../hooks/store";
 
 type AnnotationsSidebarProps = {
@@ -15,8 +16,31 @@ type AnnotationsSidebarProps = {
 export function AnnotationsSidebar(
   { annotations, docId, currentPage, totalPages: _, onNavigateToAnnotation, onClose }: AnnotationsSidebarProps,
 ) {
-  const { deleteAnnotation, updateAnnotation, selectAnnotation } = useAppStoreActions();
+  const { deleteAnnotation, updateAnnotation, selectAnnotation, addNote, updateAnnotation: updateAnn } =
+    useAppStoreActions();
   const selectedAnnotationId = useAppStore((state) => state.viewer.selectedAnnotationId);
+
+  const handleCreateNote = (annotationId: string) => {
+    const annotation = annotations.find((a) => a.id === annotationId);
+    if (!annotation) return;
+
+    const noteId = crypto.randomUUID();
+    const note = createNote(noteId, {
+      anchors: [{
+        docId,
+        page: "page" in annotation ? annotation.page : undefined,
+        rect: isAreaNoteAnnotation(annotation) ? annotation.rect : undefined,
+      }],
+    });
+
+    addNote(note);
+
+    if (isHighlightAnnotation(annotation)) {
+      updateAnn(annotationId, { noteId });
+    } else if (isAreaNoteAnnotation(annotation)) {
+      updateAnn(annotationId, { noteId });
+    }
+  };
 
   const annotationsByPage = useMemo(() => {
     const grouped = new Map<number, Annotation[]>();
@@ -94,7 +118,8 @@ export function AnnotationsSidebar(
                           onNavigateToAnnotation(page + 1);
                         }}
                         onDelete={() => deleteAnnotation(annotation.id)}
-                        onColorChange={(color) => updateAnnotation(annotation.id, { color })} />
+                        onColorChange={(color) => updateAnnotation(annotation.id, { color })}
+                        onCreateNote={handleCreateNote} />
                     ))}
                   </div>
                 </div>
@@ -112,11 +137,16 @@ type AnnotationItemProps = {
   onClick: () => void;
   onDelete: () => void;
   onColorChange: (color: string) => void;
+  onCreateNote?: (annotationId: string) => void;
 };
 
+// TODO: move to shared constants
 const HIGHLIGHT_COLORS = ["#fff59d", "#a7ffeb", "#f48fb1", "#ce93d8", "#ffab91"];
 
-function AnnotationItem({ annotation, isSelected, onClick, onDelete, onColorChange }: AnnotationItemProps) {
+function AnnotationItem(
+  { annotation, isSelected, onClick, onDelete, onColorChange, onCreateNote }: AnnotationItemProps,
+) {
+  const { showContextMenu, ContextMenuComponent } = useContextMenu();
   const preview = useMemo(() => {
     if (isHighlightAnnotation(annotation)) {
       return annotation.quotedText || "Highlighted text";
@@ -157,69 +187,105 @@ function AnnotationItem({ annotation, isSelected, onClick, onDelete, onColorChan
     return false;
   }, [annotation]);
 
+  const handleContextMenu = (e: React.MouseEvent) => {
+    const quotedText = isHighlightAnnotation(annotation) ? annotation.quotedText : null;
+
+    showContextMenu(e, [
+      { label: "Select", icon: "i-bi-cursor", onClick: () => onClick() },
+      { separator: true },
+      {
+        label: hasNote ? "View Note" : "Add Note",
+        icon: "i-bi-file-text",
+        onClick: () => onCreateNote?.(annotation.id),
+        disabled: !onCreateNote,
+      },
+      { label: "Change Color", icon: "i-bi-palette", onClick: () => {}, disabled: true },
+      { separator: true },
+      {
+        label: "Copy Text",
+        icon: "i-bi-clipboard",
+        onClick: () => {
+          if (quotedText) {
+            navigator.clipboard.writeText(quotedText);
+          }
+        },
+        disabled: !quotedText,
+      },
+      { separator: true },
+      { label: "Delete", icon: "i-bi-trash", onClick: () => onDelete(), danger: true },
+    ]);
+  };
+
   return (
-    <div
-      className={`w-full px-3 py-2 rounded transition-colors group ${
-        isSelected ? "bg-surface-2 ring-1 ring-primary" : "hover:bg-surface-2"
-      }`}>
-      <div className="flex items-start gap-2">
-        <button onClick={onClick} className="flex-1 min-w-0 text-left flex items-start gap-2" title="Select annotation">
-          <div className="w-3 h-3 rounded-sm shrink-0 mt-0.5" style={{ backgroundColor: color }} />
+    <>
+      {ContextMenuComponent}
+      <div
+        className={`w-full px-3 py-2 rounded transition-colors group ${
+          isSelected ? "bg-surface-2 ring-1 ring-primary" : "hover:bg-surface-2"
+        }`}
+        onContextMenu={handleContextMenu}>
+        <div className="flex items-start gap-2">
+          <button
+            onClick={onClick}
+            className="flex-1 min-w-0 text-left flex items-start gap-2"
+            title="Select annotation">
+            <div className="w-3 h-3 rounded-sm shrink-0 mt-0.5" style={{ backgroundColor: color }} />
 
-          <div className="flex-1 min-w-0">
-            <p className="text-sm text-text-1 line-clamp-2 mb-1">{preview}</p>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm text-text-1 line-clamp-2 mb-1">{preview}</p>
 
-            <div className="flex items-center gap-2 text-xs text-text-3">
-              <i className={`${icon} w-3 h-3`} />
-              {hasNote && (
-                <>
-                  <span>•</span>
-                  <i className="i-bi-file-text w-3 h-3" />
-                  <span>Note</span>
-                </>
-              )}
-            </div>
-          </div>
-        </button>
-
-        <div className="flex items-center gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
-          {/* Color picker dropdown */}
-          <div className="relative group/colors">
-            <button
-              className="p-1 text-text-2 hover:text-text-1 hover:bg-surface-3 rounded transition-colors"
-              title="Change color">
-              <i className="i-bi-palette w-3.5 h-3.5" />
-            </button>
-
-            <div className="absolute right-0 mt-1 bg-surface-1 border border-border rounded shadow-lg p-2 hidden group-hover/colors:block z-10">
-              <div className="flex gap-1">
-                {HIGHLIGHT_COLORS.map((c) => (
-                  <button
-                    key={c}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onColorChange(c);
-                    }}
-                    className="w-6 h-6 rounded hover:ring-2 ring-primary transition-all"
-                    style={{ backgroundColor: c }}
-                    title={`Change to ${c}`} />
-                ))}
+              <div className="flex items-center gap-2 text-xs text-text-3">
+                <i className={`${icon} w-3 h-3`} />
+                {hasNote && (
+                  <>
+                    <span>•</span>
+                    <i className="i-bi-file-text w-3 h-3" />
+                    <span>Note</span>
+                  </>
+                )}
               </div>
             </div>
-          </div>
-
-          {/* Delete button */}
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              onDelete();
-            }}
-            className="p-1 text-text-2 hover:text-danger hover:bg-surface-3 rounded transition-colors"
-            title="Delete annotation">
-            <i className="i-bi-trash w-3.5 h-3.5" />
           </button>
+
+          <div className="flex items-center gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+            {/* Color picker dropdown */}
+            <div className="relative group/colors">
+              <button
+                className="p-1 text-text-2 hover:text-text-1 hover:bg-surface-3 rounded transition-colors"
+                title="Change color">
+                <i className="i-bi-palette w-3.5 h-3.5" />
+              </button>
+
+              <div className="absolute right-0 mt-1 bg-surface-1 border border-border rounded shadow-lg p-2 hidden group-hover/colors:block z-10">
+                <div className="flex gap-1">
+                  {HIGHLIGHT_COLORS.map((c) => (
+                    <button
+                      key={c}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onColorChange(c);
+                      }}
+                      className="w-6 h-6 rounded hover:ring-2 ring-primary transition-all"
+                      style={{ backgroundColor: c }}
+                      title={`Change to ${c}`} />
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Delete button */}
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onDelete();
+              }}
+              className="p-1 text-text-2 hover:text-danger hover:bg-surface-3 rounded transition-colors"
+              title="Delete annotation">
+              <i className="i-bi-trash w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
       </div>
-    </div>
+    </>
   );
 }
