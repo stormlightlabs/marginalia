@@ -1,9 +1,10 @@
 import { createViewport, DEFAULT_PAGE_DIMENSION, docId as toDocId, type PageDimensions } from "marginalia-core";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { NotePanel } from "../../components/notes/NotePanel";
 import { AnnotationsSidebar } from "../../features/annotator/AnnotationsSidebar";
 import type { AnnotationTool } from "../../features/annotator/AnnotationToolSelector";
-import { useAppStore } from "../../hooks/store";
+import { useAppStore, useAppStoreActions } from "../../hooks/store";
 import { useKeyboardShortcuts } from "../../hooks/useKeyboardShortcuts";
 import { PageThumbnails } from "../controls/PageThumbnails";
 import { PdfStatusBar } from "../controls/PdfStatusBar";
@@ -50,6 +51,8 @@ export function PdfViewer(
   const docIdValue = useMemo(() => toDocId(docId), [docId]);
   const annotationIds = useAppStore((state) => state.annotations.byDocument.get(docIdValue));
   const annotationsMap = useAppStore((state) => state.annotations.annotations);
+  const sidebarPanel = useAppStore((state) => state.viewer.sidebarPanel);
+  const { setSidebarPanel } = useAppStoreActions();
 
   const allAnnotations = useMemo(() => {
     if (!annotationIds) return [];
@@ -284,14 +287,62 @@ export function PdfViewer(
         </div>
 
         {showAnnotations && (
-          <ErrorBoundary name="Annotations Sidebar">
-            <AnnotationsSidebar
-              annotations={allAnnotations}
-              docId={docIdValue}
-              currentPage={currentPage}
-              totalPages={doc.numPages}
-              onNavigateToAnnotation={setCurrentPage}
-              onClose={() => setShowAnnotations(false)} />
+          <ErrorBoundary name="Sidebar">
+            <div className="flex flex-col h-full bg-surface-1 border-r border-border" style={{ width: 320 }}>
+              {/* Tab switcher */}
+              <div className="flex border-b border-border">
+                <button
+                  onClick={() => setSidebarPanel("annotations")}
+                  className={`flex-1 px-4 py-2 text-sm font-medium transition-colors ${
+                    sidebarPanel === "annotations"
+                      ? "text-primary border-b-2 border-primary bg-surface-2"
+                      : "text-text-2 hover:text-text-1 hover:bg-surface-2"
+                  }`}>
+                  Annotations
+                </button>
+                <button
+                  onClick={() => setSidebarPanel("notes")}
+                  className={`flex-1 px-4 py-2 text-sm font-medium transition-colors ${
+                    sidebarPanel === "notes"
+                      ? "text-primary border-b-2 border-primary bg-surface-2"
+                      : "text-text-2 hover:text-text-1 hover:bg-surface-2"
+                  }`}>
+                  Notes
+                </button>
+                <button
+                  onClick={() => setShowAnnotations(false)}
+                  className="p-2 text-text-2 hover:text-text-1 hover:bg-surface-2 transition-colors"
+                  title="Close sidebar">
+                  <i className="i-bi-x w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Panel content */}
+              <div className="flex-1 overflow-hidden">
+                {sidebarPanel === "annotations"
+                  ? (
+                    <AnnotationsSidebar
+                      annotations={allAnnotations}
+                      docId={docIdValue}
+                      currentPage={currentPage}
+                      totalPages={doc.numPages}
+                      onNavigateToAnnotation={setCurrentPage}
+                      onClose={undefined} />
+                  )
+                  : (
+                    <NotePanel
+                      docId={docIdValue}
+                      annotations={allAnnotations}
+                      onClose={undefined}
+                      onNavigateToAnnotation={(annotationId) => {
+                        const annotation = allAnnotations.find((a) => a.id === annotationId);
+                        if (annotation && "page" in annotation) {
+                          setCurrentPage(annotation.page + 1);
+                        }
+                      }} />
+                  )}
+              </div>
+            </div>
           </ErrorBoundary>
         )}
       </div>

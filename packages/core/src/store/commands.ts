@@ -70,6 +70,25 @@ export interface HoverAnnotationCommand extends Command {
   annotationId: string | null;
 }
 
+export interface ToggleAnnotationSelectionCommand extends Command {
+  type: "viewer/toggleAnnotationSelection";
+  annotationId: string;
+}
+
+export interface SetAnnotationSelectionCommand extends Command {
+  type: "viewer/setAnnotationSelection";
+  annotationIds: Set<string>;
+}
+
+export interface ClearAnnotationSelectionCommand extends Command {
+  type: "viewer/clearAnnotationSelection";
+}
+
+export interface SetSidebarPanelCommand extends Command {
+  type: "viewer/setSidebarPanel";
+  panel: "annotations" | "notes";
+}
+
 export interface AddAnnotationCommand extends Command {
   type: "annotations/addAnnotation";
   annotation: Annotation;
@@ -84,6 +103,17 @@ export interface UpdateAnnotationCommand extends Command {
   type: "annotations/updateAnnotation";
   annotationId: string;
   updates: Partial<Annotation>;
+}
+
+export interface BulkUpdateAnnotationsCommand extends Command {
+  type: "annotations/bulkUpdateAnnotations";
+  annotationIds: string[];
+  updates: Partial<Annotation>;
+}
+
+export interface BulkRemoveAnnotationsCommand extends Command {
+  type: "annotations/bulkRemoveAnnotations";
+  annotationIds: string[];
 }
 
 export interface AddNoteCommand extends Command {
@@ -130,9 +160,15 @@ export type AnyCommand =
   | ToggleSidebarCommand
   | SelectAnnotationCommand
   | HoverAnnotationCommand
+  | ToggleAnnotationSelectionCommand
+  | SetAnnotationSelectionCommand
+  | ClearAnnotationSelectionCommand
+  | SetSidebarPanelCommand
   | AddAnnotationCommand
   | RemoveAnnotationCommand
   | UpdateAnnotationCommand
+  | BulkUpdateAnnotationsCommand
+  | BulkRemoveAnnotationsCommand
   | AddNoteCommand
   | RemoveNoteCommand
   | UpdateNoteCommand
@@ -169,6 +205,14 @@ export function applyCommand(state: AppState, command: AnyCommand): AppState {
       return applySelectAnnotation(state, command);
     case "viewer/hoverAnnotation":
       return applyHoverAnnotation(state, command);
+    case "viewer/toggleAnnotationSelection":
+      return applyToggleAnnotationSelection(state, command);
+    case "viewer/setAnnotationSelection":
+      return applySetAnnotationSelection(state, command);
+    case "viewer/clearAnnotationSelection":
+      return applyClearAnnotationSelection(state, command);
+    case "viewer/setSidebarPanel":
+      return applySetSidebarPanel(state, command);
 
     case "annotations/addAnnotation":
       return applyAddAnnotation(state, command);
@@ -176,6 +220,10 @@ export function applyCommand(state: AppState, command: AnyCommand): AppState {
       return applyRemoveAnnotation(state, command);
     case "annotations/updateAnnotation":
       return applyUpdateAnnotation(state, command);
+    case "annotations/bulkUpdateAnnotations":
+      return applyBulkUpdateAnnotations(state, command);
+    case "annotations/bulkRemoveAnnotations":
+      return applyBulkRemoveAnnotations(state, command);
 
     case "notes/addNote":
       return applyAddNote(state, command);
@@ -252,6 +300,28 @@ function applyHoverAnnotation(state: AppState, command: HoverAnnotationCommand):
   return { ...state, viewer: { ...state.viewer, hoveredAnnotationId: command.annotationId } };
 }
 
+function applyToggleAnnotationSelection(state: AppState, command: ToggleAnnotationSelectionCommand): AppState {
+  const newSelectedIds = new Set(state.viewer.selectedAnnotationIds);
+  if (newSelectedIds.has(command.annotationId)) {
+    newSelectedIds.delete(command.annotationId);
+  } else {
+    newSelectedIds.add(command.annotationId);
+  }
+  return { ...state, viewer: { ...state.viewer, selectedAnnotationIds: newSelectedIds } };
+}
+
+function applySetAnnotationSelection(state: AppState, command: SetAnnotationSelectionCommand): AppState {
+  return { ...state, viewer: { ...state.viewer, selectedAnnotationIds: new Set(command.annotationIds) } };
+}
+
+function applyClearAnnotationSelection(state: AppState, _command: ClearAnnotationSelectionCommand): AppState {
+  return { ...state, viewer: { ...state.viewer, selectedAnnotationIds: new Set() } };
+}
+
+function applySetSidebarPanel(state: AppState, command: SetSidebarPanelCommand): AppState {
+  return { ...state, viewer: { ...state.viewer, sidebarPanel: command.panel } };
+}
+
 function applyAddAnnotation(state: AppState, command: AddAnnotationCommand): AppState {
   const annotation = command.annotation;
   const newAnnotations = new Map(state.annotations.annotations);
@@ -312,6 +382,33 @@ function applyUpdateAnnotation(state: AppState, command: UpdateAnnotationCommand
   newAnnotations.set(command.annotationId, { ...existing, ...command.updates } as Annotation);
 
   return { ...state, annotations: { ...state.annotations, annotations: newAnnotations } };
+}
+
+function applyBulkUpdateAnnotations(state: AppState, command: BulkUpdateAnnotationsCommand): AppState {
+  const newAnnotations = new Map(state.annotations.annotations);
+
+  for (const annotationId of command.annotationIds) {
+    const existing = state.annotations.annotations.get(annotationId);
+    if (existing) {
+      newAnnotations.set(annotationId, { ...existing, ...command.updates } as Annotation);
+    }
+  }
+
+  return { ...state, annotations: { ...state.annotations, annotations: newAnnotations } };
+}
+
+function applyBulkRemoveAnnotations(state: AppState, command: BulkRemoveAnnotationsCommand): AppState {
+  let currentState = state;
+
+  for (const annotationId of command.annotationIds) {
+    currentState = applyRemoveAnnotation(currentState, {
+      type: "annotations/removeAnnotation",
+      annotationId,
+      timestamp: command.timestamp,
+    });
+  }
+
+  return currentState;
 }
 
 function applyAddNote(state: AppState, command: AddNoteCommand): AppState {

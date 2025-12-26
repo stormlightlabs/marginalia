@@ -60,11 +60,65 @@ export function useAppStoreActions() {
       });
       store.setState(newState);
     },
+    bulkUpdateAnnotations: (annotationIds: string[], updates: Partial<Annotation>) => {
+      const currentState = store.getState();
+      const newState = applyCommand(currentState, {
+        type: "annotations/bulkUpdateAnnotations",
+        annotationIds,
+        updates: { ...updates, updatedAt: new Date().toISOString() },
+        timestamp: new Date().toISOString(),
+      });
+      store.setState(newState);
+    },
+    bulkDeleteAnnotations: (annotationIds: string[]) => {
+      const currentState = store.getState();
+      const newState = applyCommand(currentState, {
+        type: "annotations/bulkRemoveAnnotations",
+        annotationIds,
+        timestamp: new Date().toISOString(),
+      });
+      store.setState(newState);
+    },
     selectAnnotation: (annotationId: string | null) => {
       const currentState = store.getState();
       const newState = applyCommand(currentState, {
         type: "viewer/selectAnnotation",
         annotationId,
+        timestamp: new Date().toISOString(),
+      });
+      store.setState(newState);
+    },
+    toggleAnnotationSelection: (annotationId: string) => {
+      const currentState = store.getState();
+      const newState = applyCommand(currentState, {
+        type: "viewer/toggleAnnotationSelection",
+        annotationId,
+        timestamp: new Date().toISOString(),
+      });
+      store.setState(newState);
+    },
+    setAnnotationSelection: (annotationIds: Set<string>) => {
+      const currentState = store.getState();
+      const newState = applyCommand(currentState, {
+        type: "viewer/setAnnotationSelection",
+        annotationIds,
+        timestamp: new Date().toISOString(),
+      });
+      store.setState(newState);
+    },
+    clearAnnotationSelection: () => {
+      const currentState = store.getState();
+      const newState = applyCommand(currentState, {
+        type: "viewer/clearAnnotationSelection",
+        timestamp: new Date().toISOString(),
+      });
+      store.setState(newState);
+    },
+    setSidebarPanel: (panel: "annotations" | "notes") => {
+      const currentState = store.getState();
+      const newState = applyCommand(currentState, {
+        type: "viewer/setSidebarPanel",
+        panel,
         timestamp: new Date().toISOString(),
       });
       store.setState(newState);
@@ -87,11 +141,7 @@ export function useAppStoreActions() {
       const currentState = store.getState();
       const existingNote = currentState.notes.notes.get(noteId);
       const updatedFrontmatter = updates.frontmatter
-        ? {
-          ...existingNote?.frontmatter,
-          ...updates.frontmatter,
-          updated_at: new Date().toISOString(),
-        }
+        ? { ...existingNote?.frontmatter, ...updates.frontmatter, updated_at: new Date().toISOString() }
         : existingNote?.frontmatter
         ? { ...existingNote.frontmatter, updated_at: new Date().toISOString() }
         : undefined;

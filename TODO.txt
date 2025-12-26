@@ -52,14 +52,8 @@ Tests:
     (serializeNote is deterministic; roundtrip tests TODO)
 
 [ ] Move Annotations
-   - Requires drag-and-drop interaction
+   - Requires drag-and-drop interaction in canvas
    - Need coordinate transformation logic to update PDF coordinates
-[ ] Multi-annotation Operations
-   - Requires multi-select state management
-   - Bulk operations (delete, color change, export)
-[ ] Note Panel Integration
-   - NotePanel component exists but needs integration with PdfViewer
-   - Need to add tab/panel switching in sidebar (Annotations vs Notes)
 [ ] Persistence Integration: Store actions implemented but not wired to IDBNotes
    - Need usePersistence hook to sync store state with IDBNotes
    - Auto-save on note changes

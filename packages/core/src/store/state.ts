@@ -24,8 +24,12 @@ export interface ViewerSlice {
   rotation: 0 | 90 | 180 | 270;
   /** Sidebar visibility state */
   sidebarOpen: boolean;
+  /** Active sidebar panel */
+  sidebarPanel: "annotations" | "notes";
   /** Currently selected annotation ID (null if none) */
   selectedAnnotationId: string | null;
+  /** Multiple selected annotation IDs */
+  selectedAnnotationIds: Set<string>;
   /** Annotation ID being hovered (null if none) */
   hoveredAnnotationId: string | null;
 }
@@ -136,7 +140,9 @@ export function createInitialState(): AppState {
       zoom: 1.0,
       rotation: 0,
       sidebarOpen: true,
+      sidebarPanel: "annotations",
       selectedAnnotationId: null,
+      selectedAnnotationIds: new Set(),
       hoveredAnnotationId: null,
     },
     annotations: { annotations: new Map(), byDocument: new Map(), byPage: new Map() },
@@ -145,21 +151,18 @@ export function createInitialState(): AppState {
   };
 }
 
-/**
- * Creates a standalone zustand store for the application state. The returned store can
- * be used in non-React environments (CLI/tests) and in the UI layer.
- */
 export function createAppStore(initialState: AppState = createInitialState()): AppStore {
   return createStore<AppState>(() => initialState);
 }
 
 /**
  * Serializable state (for persistence)
+ *
  * Converts Maps and Sets to plain objects/arrays
  */
 export interface SerializableState {
   library: { documents: Array<[DocId, Document]> };
-  viewer: ViewerSlice;
+  viewer: Omit<ViewerSlice, "selectedAnnotationIds"> & { selectedAnnotationIds: string[] };
   annotations: {
     annotations: Array<[string, Annotation]>;
     byDocument: Array<[DocId, string[]]>;
@@ -175,7 +178,7 @@ export interface SerializableState {
 export function serializeState(state: AppState): SerializableState {
   return {
     library: { documents: Array.from(state.library.documents.entries()) },
-    viewer: state.viewer,
+    viewer: { ...state.viewer, selectedAnnotationIds: Array.from(state.viewer.selectedAnnotationIds) },
     annotations: {
       annotations: Array.from(state.annotations.annotations.entries()),
       byDocument: Array.from(state.annotations.byDocument.entries()).map(([docId, ids]) =>
@@ -202,7 +205,7 @@ export function serializeState(state: AppState): SerializableState {
 export function deserializeState(serialized: SerializableState): AppState {
   return {
     library: { documents: new Map(serialized.library.documents) },
-    viewer: serialized.viewer,
+    viewer: { ...serialized.viewer, selectedAnnotationIds: new Set(serialized.viewer.selectedAnnotationIds) },
     annotations: {
       annotations: new Map(serialized.annotations.annotations),
       byDocument: new Map(

@@ -16,9 +16,20 @@ type AnnotationsSidebarProps = {
 export function AnnotationsSidebar(
   { annotations, docId, currentPage, totalPages: _, onNavigateToAnnotation, onClose }: AnnotationsSidebarProps,
 ) {
-  const { deleteAnnotation, updateAnnotation, selectAnnotation, addNote, updateAnnotation: updateAnn } =
-    useAppStoreActions();
+  const {
+    deleteAnnotation,
+    updateAnnotation,
+    selectAnnotation,
+    addNote,
+    updateAnnotation: updateAnn,
+    toggleAnnotationSelection,
+    clearAnnotationSelection,
+    bulkDeleteAnnotations,
+    bulkUpdateAnnotations,
+  } = useAppStoreActions();
   const selectedAnnotationId = useAppStore((state) => state.viewer.selectedAnnotationId);
+  const selectedAnnotationIds = useAppStore((state) => state.viewer.selectedAnnotationIds);
+  const isMultiSelectMode = selectedAnnotationIds.size > 0;
 
   const handleCreateNote = (annotationId: string) => {
     const annotation = annotations.find((a) => a.id === annotationId);
@@ -66,8 +77,60 @@ export function AnnotationsSidebar(
     return count;
   }, [annotationsByPage]);
 
+  const handleBulkDelete = () => {
+    if (window.confirm(`Delete ${selectedAnnotationIds.size} annotations?`)) {
+      bulkDeleteAnnotations(Array.from(selectedAnnotationIds));
+      clearAnnotationSelection();
+    }
+  };
+
+  const handleBulkColorChange = (color: string) => {
+    bulkUpdateAnnotations(Array.from(selectedAnnotationIds), { color });
+  };
+
   return (
-    <div className="flex flex-col h-full bg-surface-1 border-r border-border" style={{ width: 320 }}>
+    <div className="flex flex-col h-full">
+      {isMultiSelectMode && (
+        <div className="flex items-center justify-between px-4 py-2 bg-primary/10 border-b border-border">
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-medium text-primary">{selectedAnnotationIds.size} selected</span>
+            <button
+              onClick={() => clearAnnotationSelection()}
+              className="text-xs text-text-2 hover:text-text-1 underline">
+              Clear
+            </button>
+          </div>
+          <div className="flex items-center gap-1">
+            {/* Color picker for bulk update */}
+            <div className="relative group">
+              <button
+                className="p-1.5 text-text-2 hover:text-text-1 hover:bg-surface-2 rounded transition-colors"
+                title="Change color">
+                <i className="i-bi-palette w-4 h-4" />
+              </button>
+              <div className="absolute right-0 mt-1 bg-surface-1 border border-border rounded shadow-lg p-2 hidden group-hover:block z-10">
+                <div className="flex gap-1">
+                  {HIGHLIGHT_COLORS.map((c) => (
+                    <button
+                      key={c}
+                      onClick={() => handleBulkColorChange(c)}
+                      className="w-6 h-6 rounded hover:ring-2 ring-primary transition-all"
+                      style={{ backgroundColor: c }}
+                      title={`Change to ${c}`} />
+                  ))}
+                </div>
+              </div>
+            </div>
+            <button
+              onClick={handleBulkDelete}
+              className="p-1.5 text-text-2 hover:text-danger hover:bg-surface-2 rounded transition-colors"
+              title="Delete selected">
+              <i className="i-bi-trash w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="flex items-center justify-between px-4 py-3 border-b border-border">
         <div>
           <h2 className="text-sm font-semibold text-text-1">Annotations</h2>
@@ -113,10 +176,17 @@ export function AnnotationsSidebar(
                         key={annotation.id}
                         annotation={annotation}
                         isSelected={selectedAnnotationId === annotation.id}
-                        onClick={() => {
-                          selectAnnotation(annotation.id);
-                          onNavigateToAnnotation(page + 1);
+                        isMultiSelected={selectedAnnotationIds.has(annotation.id)}
+                        onClick={(e) => {
+                          if (e.shiftKey || e.ctrlKey || e.metaKey) {
+                            toggleAnnotationSelection(annotation.id);
+                          } else {
+                            selectAnnotation(annotation.id);
+                            clearAnnotationSelection();
+                            onNavigateToAnnotation(page + 1);
+                          }
                         }}
+                        onToggleSelect={() => toggleAnnotationSelection(annotation.id)}
                         onDelete={() => deleteAnnotation(annotation.id)}
                         onColorChange={(color) => updateAnnotation(annotation.id, { color })}
                         onCreateNote={handleCreateNote} />
@@ -134,7 +204,9 @@ export function AnnotationsSidebar(
 type AnnotationItemProps = {
   annotation: Annotation;
   isSelected: boolean;
-  onClick: () => void;
+  isMultiSelected: boolean;
+  onClick: (e: React.MouseEvent) => void;
+  onToggleSelect: () => void;
   onDelete: () => void;
   onColorChange: (color: string) => void;
   onCreateNote?: (annotationId: string) => void;
@@ -144,7 +216,8 @@ type AnnotationItemProps = {
 const HIGHLIGHT_COLORS = ["#fff59d", "#a7ffeb", "#f48fb1", "#ce93d8", "#ffab91"];
 
 function AnnotationItem(
-  { annotation, isSelected, onClick, onDelete, onColorChange, onCreateNote }: AnnotationItemProps,
+  { annotation, isSelected, isMultiSelected, onClick, onToggleSelect, onDelete, onColorChange, onCreateNote }:
+    AnnotationItemProps,
 ) {
   const { showContextMenu, ContextMenuComponent } = useContextMenu();
   const preview = useMemo(() => {
@@ -191,7 +264,7 @@ function AnnotationItem(
     const quotedText = isHighlightAnnotation(annotation) ? annotation.quotedText : null;
 
     showContextMenu(e, [
-      { label: "Select", icon: "i-bi-cursor", onClick: () => onClick() },
+      { label: "Select", icon: "i-bi-cursor", onClick: () => onClick(e) },
       { separator: true },
       {
         label: hasNote ? "View Note" : "Add Note",
@@ -221,12 +294,31 @@ function AnnotationItem(
       {ContextMenuComponent}
       <div
         className={`w-full px-3 py-2 rounded transition-colors group ${
-          isSelected ? "bg-surface-2 ring-1 ring-primary" : "hover:bg-surface-2"
+          isSelected
+            ? "bg-surface-2 ring-1 ring-primary"
+            : isMultiSelected
+            ? "bg-primary/10 ring-1 ring-primary"
+            : "hover:bg-surface-2"
         }`}
         onContextMenu={handleContextMenu}>
         <div className="flex items-start gap-2">
+          {/* Multi-select checkbox */}
           <button
-            onClick={onClick}
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleSelect();
+            }}
+            className="shrink-0 mt-0.5">
+            <div
+              className={`w-4 h-4 rounded border-2 flex items-center justify-center transition-colors ${
+                isMultiSelected ? "bg-primary border-primary" : "border-border hover:border-primary"
+              }`}>
+              {isMultiSelected && <i className="i-bi-check text-white w-3 h-3" />}
+            </div>
+          </button>
+
+          <button
+            onClick={(e) => onClick(e)}
             className="flex-1 min-w-0 text-left flex items-start gap-2"
             title="Select annotation">
             <div className="w-3 h-3 rounded-sm shrink-0 mt-0.5" style={{ backgroundColor: color }} />
