@@ -134,3 +134,7 @@
 button {
     @apply hover:cursor-pointer disabled:hover:cursor-none;
 }
+
+html, body {
+    overscroll-behavior: none;
+}

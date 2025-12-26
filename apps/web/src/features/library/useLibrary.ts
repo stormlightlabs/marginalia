@@ -3,6 +3,49 @@ import type { DocId, DocumentMetadata, DocumentSource, RecentEntry } from "margi
 import { docId, storageRef } from "marginalia-core";
 import { useEffect, useState } from "react";
 
+// TODO: move this to core
+/**
+ * Generate a deterministic document ID based on the source
+ *
+ * This ensures the same document always gets the same ID, preventing duplicates
+ */
+async function generateDocId(source: DocumentSource): Promise<DocId> {
+  switch (source.type) {
+    case "web-handle": {
+      return docId(`wh-${source.handleId}`);
+    }
+    case "bytes": {
+      const hashBuffer = await crypto.subtle.digest("SHA-256", source.bytes.slice(0, 1024 * 1024));
+      const hashArray = Array.from(new Uint8Array(hashBuffer));
+      const hashHex = hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
+      return docId(`bytes-${hashHex}`);
+    }
+    case "url": {
+      return docId(`url-${await hashString(source.url)}`);
+    }
+    case "tauri-path": {
+      return docId(`tp-${await hashString(source.path)}`);
+    }
+    case "recent-ref": {
+      return docId(source.docId);
+    }
+    default: {
+      return docId(crypto.randomUUID());
+    }
+  }
+}
+
+/**
+ * Hash a string using SHA-256
+ */
+async function hashString(str: string): Promise<string> {
+  const encoder = new TextEncoder();
+  const data = encoder.encode(str);
+  const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  return hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 let libraryInstance: IDBLibrary | null = null;
 let storageInstance: OPFSStorage | null = null;
 
@@ -50,11 +93,11 @@ export function useLibrary() {
     }
   };
 
-  const addRecent = async (source: DocumentSource, metadata: DocumentMetadata) => {
+  const addRecent = async (source: DocumentSource, metadata: DocumentMetadata, id?: DocId) => {
     try {
       const library = await getLibrary();
-      const id = docId(crypto.randomUUID());
-      const result = await library.addRecent(id, source, metadata);
+      const documentId = id || await generateDocId(source);
+      const result = await library.addRecent(documentId, source, metadata);
 
       if (result.ok) {
         await loadRecent();

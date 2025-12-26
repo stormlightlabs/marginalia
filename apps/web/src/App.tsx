@@ -51,7 +51,7 @@ export default function App() {
         pageCount: handle.numPages,
         fileSize: fileResult.file.size,
         backupStorageRef: backupRef || undefined,
-      });
+      }, docId(handle.fingerprint));
     } catch (e) {
       setError(e instanceof Error ? e : new Error(String(e)));
       setCurrentFile(null);
@@ -96,7 +96,11 @@ export default function App() {
         setDoc(handle);
         setCurrentFile({ file, handleId: entry.source.handleId });
 
-        await library.addRecent(entry.source, { ...entry.metadata, lastOpenedAt: new Date().toISOString() });
+        await library.addRecent(
+          entry.source,
+          { ...entry.metadata, lastOpenedAt: new Date().toISOString() },
+          docId(handle.fingerprint),
+        );
       } else if (entry.source.type === "bytes") {
         const handle = await loadDocument({ type: "bytes", bytes: entry.source.bytes });
         setDoc(handle);
@@ -104,7 +108,11 @@ export default function App() {
           file: new File([entry.source.bytes.buffer as ArrayBuffer], entry.source.name || "document.pdf"),
         });
 
-        await library.addRecent(entry.source, { ...entry.metadata, lastOpenedAt: new Date().toISOString() });
+        await library.addRecent(
+          entry.source,
+          { ...entry.metadata, lastOpenedAt: new Date().toISOString() },
+          docId(handle.fingerprint),
+        );
       } else {
         setError(new Error("Unsupported document source type"));
       }
@@ -151,12 +159,12 @@ export default function App() {
 
   return (
     <DropTarget onFileDropped={handleFileSelected} onError={handleError}>
-      <div className="flex flex-col items-center justify-center min-h-screen bg-bg text-text-1 py-8">
+      <div className="flex flex-col items-center justify-center min-h-screen bg-bg text-text-1 py-8 overscroll-none">
         <div className="w-full max-w-4xl px-8">
           <div className="text-center mb-8">
             <h1 className="text-4xl font-bold mb-4">Marginalia</h1>
             <p className="text-text-2 mb-8">Open a PDF document to get started</p>
-            <div className="space-y-4">
+            <div className="space-y-4 flex flex-col items-center">
               <OpenPdfButton onFileSelected={handleFileSelected} onError={handleError} />
               <p className="text-sm text-muted">or drag and drop a PDF file anywhere on this page</p>
             </div>
