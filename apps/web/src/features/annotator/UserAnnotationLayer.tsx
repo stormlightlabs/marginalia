@@ -1,16 +1,17 @@
-import type { Annotation, Rect } from "marginalia-core";
+import type { Annotation, Note, Rect } from "marginalia-core";
 import { isAreaNoteAnnotation, isHighlightAnnotation } from "marginalia-core";
 import type { PageViewport } from "pdfjs-dist/types/src/display/display_utils";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 // TODO: move to shared constants
-const DEFAULT_HIGHLIGHT_COLOR = "#fff59d";
-const DEFAULT_AREA_COLOR = "#ffcc80";
+const DEFAULT_HIGHLIGHT_COLOR = "#ffff00";
+const DEFAULT_AREA_COLOR = "#ff9900";
 
 type UserAnnotationLayerProps = {
   viewport: PageViewport;
   pageNumber: number;
   annotations: Annotation[];
+  notes: Map<string, Note>;
   selectedAnnotationId?: string | null;
   hoveredAnnotationId?: string | null;
   onAnnotationHover?: (annotationId: string | null) => void;
@@ -29,6 +30,7 @@ export function UserAnnotationLayer(
     viewport,
     pageNumber,
     annotations,
+    notes,
     selectedAnnotationId,
     hoveredAnnotationId,
     onAnnotationHover,
@@ -41,6 +43,61 @@ export function UserAnnotationLayer(
   const [draggedAnnotationId, setDraggedAnnotationId] = useState<string | null>(null);
   const [dragStartPoint, setDragStartPoint] = useState<{ x: number; y: number } | null>(null);
   const [dragOffset, setDragOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [shouldCaptureEvents, setShouldCaptureEvents] = useState(false);
+
+  useEffect(() => {
+    const handleGlobalPointerMove = (e: PointerEvent) => {
+      if (isDragging) {
+        setShouldCaptureEvents(true);
+        return;
+      }
+
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+
+      if (x < 0 || y < 0 || x > rect.width || y > rect.height) {
+        setShouldCaptureEvents(false);
+        return;
+      }
+
+      const pageAnnotations = annotations.filter((ann) => {
+        if (isHighlightAnnotation(ann)) {
+          return ann.page === pageNumber - 1;
+        }
+        if (isAreaNoteAnnotation(ann)) {
+          return ann.page === pageNumber - 1;
+        }
+        return false;
+      });
+
+      let isOverAnnotation = false;
+
+      for (const annotation of pageAnnotations) {
+        if (isAreaNoteAnnotation(annotation)) {
+          const [x1, y1] = viewport.convertToViewportPoint(annotation.rect.x1, annotation.rect.y1);
+          const [x2, y2] = viewport.convertToViewportPoint(annotation.rect.x2, annotation.rect.y2);
+          const minX = Math.min(x1, x2);
+          const maxX = Math.max(x1, x2);
+          const minY = Math.min(y1, y2);
+          const maxY = Math.max(y1, y2);
+
+          if (x >= minX && x <= maxX && y >= minY && y <= maxY) {
+            isOverAnnotation = true;
+            break;
+          }
+        }
+      }
+
+      setShouldCaptureEvents(isOverAnnotation);
+    };
+
+    window.addEventListener("pointermove", handleGlobalPointerMove);
+    return () => window.removeEventListener("pointermove", handleGlobalPointerMove);
+  }, [viewport, pageNumber, annotations, isDragging]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -73,10 +130,19 @@ export function UserAnnotationLayer(
       if (isHighlightAnnotation(annotation)) {
         renderHighlight(ctx, annotation, viewport, isSelected, isHovered, offset);
       } else if (isAreaNoteAnnotation(annotation)) {
-        renderAreaNote(ctx, annotation, viewport, isSelected, isHovered, offset);
+        renderAreaNote(ctx, annotation, viewport, notes, isSelected, isHovered, offset);
       }
     }
-  }, [viewport, pageNumber, annotations, selectedAnnotationId, hoveredAnnotationId, draggedAnnotationId, dragOffset]);
+  }, [
+    viewport,
+    pageNumber,
+    annotations,
+    notes,
+    selectedAnnotationId,
+    hoveredAnnotationId,
+    draggedAnnotationId,
+    dragOffset,
+  ]);
 
   const handlePointerDown = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
@@ -96,7 +162,6 @@ export function UserAnnotationLayer(
       return false;
     });
 
-    // TODO: only area notes are movable - implement for others
     for (const annotation of pageAnnotations) {
       if (isAreaNoteAnnotation(annotation) && annotation.id === selectedAnnotationId) {
         const [x1, y1] = viewport.convertToViewportPoint(annotation.rect.x1, annotation.rect.y1);
@@ -270,7 +335,7 @@ export function UserAnnotationLayer(
       style={{
         position: "absolute",
         inset: 0,
-        pointerEvents: onAnnotationHover || onAnnotationClick || onAnnotationMove ? "auto" : "none",
+        pointerEvents: shouldCaptureEvents ? "auto" : "none",
         cursor: isDragging ? "grabbing" : selectedAnnotationId ? "grab" : "default",
       }}
       onPointerDown={handlePointerDown}
@@ -291,21 +356,21 @@ function renderHighlight(
 ): void {
   ctx.save();
   ctx.fillStyle = annotation.color || DEFAULT_HIGHLIGHT_COLOR;
-  ctx.globalAlpha = isSelected || isHovered ? 0.5 : 0.35;
+  ctx.globalAlpha = isSelected || isHovered ? 0.6 : 0.45;
 
   if (annotation.quadPoints?.length) {
     for (const quad of annotation.quadPoints) {
-      const [q1, q2, q3, q4] = quad;
+      const [q1, , q3] = quad;
       const [p1x, p1y] = viewport.convertToViewportPoint(q1.x, q1.y);
-      const [p2x, p2y] = viewport.convertToViewportPoint(q2.x, q2.y);
       const [p3x, p3y] = viewport.convertToViewportPoint(q3.x, q3.y);
-      const [p4x, p4y] = viewport.convertToViewportPoint(q4.x, q4.y);
+
+      const minX = Math.min(p1x, p3x);
+      const maxX = Math.max(p1x, p3x);
+      const minY = Math.min(p1y, p3y);
+      const maxY = Math.max(p1y, p3y);
+
       ctx.beginPath();
-      ctx.moveTo(p1x + offset.x, p1y + offset.y);
-      ctx.lineTo(p2x + offset.x, p2y + offset.y);
-      ctx.lineTo(p3x + offset.x, p3y + offset.y);
-      ctx.lineTo(p4x + offset.x, p4y + offset.y);
-      ctx.closePath();
+      ctx.rect(minX + offset.x, minY + offset.y, maxX - minX, maxY - minY);
       ctx.fill();
     }
   } else if (annotation.rects?.length) {
@@ -328,6 +393,7 @@ function renderAreaNote(
   ctx: CanvasRenderingContext2D,
   annotation: Extract<Annotation, { type: "area-note" }>,
   viewport: PageViewport,
+  notes: Map<string, Note>,
   isSelected: boolean,
   isHovered: boolean,
   offset: { x: number; y: number } = { x: 0, y: 0 },
@@ -360,4 +426,17 @@ function renderAreaNote(
   ctx.arc(x + 8, y + 8, 6, 0, 2 * Math.PI);
   ctx.fill();
   ctx.restore();
+
+  const note = notes.get(annotation.noteId);
+  if (note) {
+    const text = note.frontmatter.title || note.body.slice(0, 30);
+    if (text) {
+      ctx.save();
+      ctx.fillStyle = color;
+      ctx.font = "bold 12px sans-serif";
+      ctx.textBaseline = "top";
+      ctx.fillText(text, x + 20, y + 2);
+      ctx.restore();
+    }
+  }
 }

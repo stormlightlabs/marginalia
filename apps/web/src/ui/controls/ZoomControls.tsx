@@ -38,20 +38,20 @@ export function ZoomControls({ scale, onScaleChange, minScale = 0.1, maxScale = 
   }, [scale, minScale, onScaleChange]);
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-1.5">
       <button
         onClick={handleZoomOut}
         disabled={scale <= minScale}
-        className="flex items-center px-3 py-1.5 bg-surface-1 text-text-1 border border-border rounded hover:bg-surface-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+        className="h-9 w-9 flex items-center justify-center bg-surface-1 text-text-1 border border-border rounded hover:bg-surface-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
         aria-label="Zoom out"
         title="Zoom out">
         <i className="i-bi-dash-circle w-4 h-4" />
       </button>
-      <div className="flex items-center gap-1">
+      <div className="flex items-center">
         <select
           value={scale}
           onChange={handleSelectChange}
-          className="flex items-center px-3 py-1.5 bg-surface-1 text-text-1 border border-border rounded text-sm font-medium focus:ring-2 focus:ring-primary/50 focus:border-primary transition-colors"
+          className="h-9 min-w-24 px-2 bg-surface-1 text-text-1 border border-border rounded text-sm font-medium focus:ring-2 focus:ring-primary/50 focus:border-primary transition-colors appearance-none"
           aria-label="Zoom level">
           {ZOOM_LEVELS.map((level) => <option key={level} value={level}>{Math.round(level * 100)}%</option>)}
           <option value="fit-width">Fit Width</option>
@@ -61,7 +61,7 @@ export function ZoomControls({ scale, onScaleChange, minScale = 0.1, maxScale = 
       <button
         onClick={handleZoomIn}
         disabled={scale >= maxScale}
-        className="flex items-center px-3 py-1.5 bg-surface-1 text-text-1 border border-border rounded hover:bg-surface-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+        className="h-9 w-9 flex items-center justify-center bg-surface-1 text-text-1 border border-border rounded hover:bg-surface-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
         aria-label="Zoom in"
         title="Zoom in">
         <i className="i-bi-plus-circle w-4 h-4" />

@@ -5,6 +5,7 @@ import { PdfToolbar } from "./PdfToolbar";
 
 describe("PdfToolbar", () => {
   const defaultProps = {
+    currentTool: "select" as const,
     currentPage: 1,
     totalPages: 10,
     scale: 1.0,
@@ -12,6 +13,7 @@ describe("PdfToolbar", () => {
     onPageChange: vi.fn(),
     onScaleChange: vi.fn(),
     onRotationChange: vi.fn(),
+    onToolChange: vi.fn(),
   };
 
   it("renders page controls", () => {
@@ -51,7 +53,7 @@ describe("PdfToolbar", () => {
   it("renders thumbnail toggle button when handler provided", () => {
     render(<PdfToolbar {...defaultProps} showThumbnails={false} onToggleThumbnails={vi.fn()} />);
 
-    expect(screen.getByText("☰ Thumbnails")).toBeInTheDocument();
+    expect(screen.getByText("Thumbnails")).toBeInTheDocument();
   });
 
   it("does not render thumbnail toggle button when handler not provided", () => {
@@ -63,7 +65,7 @@ describe("PdfToolbar", () => {
   it("shows 'Hide' when thumbnails are visible", () => {
     render(<PdfToolbar {...defaultProps} showThumbnails={true} onToggleThumbnails={vi.fn()} />);
 
-    expect(screen.getByText("☰ Hide")).toBeInTheDocument();
+    expect(screen.getByText("Hide")).toBeInTheDocument();
   });
 
   it("calls onToggleThumbnails when clicked", async () => {
@@ -72,7 +74,7 @@ describe("PdfToolbar", () => {
 
     render(<PdfToolbar {...defaultProps} showThumbnails={false} onToggleThumbnails={onToggleThumbnails} />);
 
-    const button = screen.getByText("☰ Thumbnails");
+    const button = screen.getByText("Thumbnails");
     await user.click(button);
 
     expect(onToggleThumbnails).toHaveBeenCalledTimes(1);

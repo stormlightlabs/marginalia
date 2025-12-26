@@ -4,23 +4,31 @@ import { useState } from "react";
 interface HighlightToolbarProps {
   selectedText: string;
   onCreateHighlight: (color: Color, createNote: boolean) => void;
+  onColorChange?: (color: Color) => void;
   onCancel: () => void;
   position: { x: number; y: number };
 }
 
 const HIGHLIGHT_COLORS: { name: string; color: Color }[] = [
-  { name: "Yellow", color: "#fff59d" },
-  { name: "Green", color: "#c5e1a5" },
-  { name: "Blue", color: "#b3e5fc" },
-  { name: "Pink", color: "#f8bbd0" },
-  { name: "Orange", color: "#ffe0b2" },
+  { name: "Yellow", color: "#ffff00" },
+  { name: "Green", color: "#00ff00" },
+  { name: "Blue", color: "#00ffff" },
+  { name: "Pink", color: "#ff00ff" },
+  { name: "Orange", color: "#ff9900" },
 ];
 
 /**
  * HighlightToolbar - Popup toolbar for creating highlights from text selection
  */
-export function HighlightToolbar({ selectedText, onCreateHighlight, onCancel, position }: HighlightToolbarProps) {
+export function HighlightToolbar(
+  { selectedText, onCreateHighlight, onColorChange, onCancel, position }: HighlightToolbarProps,
+) {
   const [selectedColor, setSelectedColor] = useState<Color>(HIGHLIGHT_COLORS[0].color);
+
+  const handleColorClick = (color: Color) => {
+    setSelectedColor(color);
+    onColorChange?.(color);
+  };
 
   return (
     <div
@@ -32,7 +40,7 @@ export function HighlightToolbar({ selectedText, onCreateHighlight, onCancel, po
         {HIGHLIGHT_COLORS.map((item) => (
           <button
             key={item.name}
-            onClick={() => setSelectedColor(item.color)}
+            onClick={() => handleColorClick(item.color)}
             className={`w-6 h-6 rounded border-2 transition-all ${
               selectedColor === item.color ? "border-primary scale-110" : "border-transparent"
             }`}

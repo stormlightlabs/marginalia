@@ -6,6 +6,7 @@ import {
   createNote,
   docId as toDocId,
   type HighlightAnnotation,
+  isHighlightAnnotation,
   type QuadPoints,
   type Rect,
 } from "marginalia-core";
@@ -42,6 +43,8 @@ export function PdfPageView(
   const [selection, setSelection] = useState<TextSelectionData | null>(null);
   const [toolbarPosition, setToolbarPosition] = useState<{ x: number; y: number } | null>(null);
 
+  const [activeHighlightId, setActiveHighlightId] = useState<string | null>(null);
+
   const docIdValue = useMemo(() => toDocId(docId), [docId]);
   const pageIndex = pageNumber - 1;
   const selectAnnotationIds = useCallback(
@@ -50,6 +53,7 @@ export function PdfPageView(
   );
   const annotationIds = useAppStore(selectAnnotationIds);
   const annotationsMap = useAppStore((state) => state.annotations.annotations);
+  const notesMap = useAppStore((state) => state.notes.notes);
   const selectedAnnotationId = useAppStore((state) => state.viewer.selectedAnnotationId);
   const hoveredAnnotationId = useAppStore((state) => state.viewer.hoveredAnnotationId);
   const annotations = useMemo<Annotation[]>(() => {
@@ -63,7 +67,8 @@ export function PdfPageView(
     });
     return result;
   }, [annotationIds, annotationsMap]);
-  const { addAnnotation, addNote, selectAnnotation, hoverAnnotation, updateAnnotation } = useAppStoreActions();
+  const { addAnnotation, addNote, selectAnnotation, hoverAnnotation, updateAnnotation, deleteAnnotation } =
+    useAppStoreActions();
 
   useEffect(() => {
     let cancelled = false;
@@ -93,37 +98,46 @@ export function PdfPageView(
   const handleSelectionComplete = useCallback((selectionData: TextSelectionData) => {
     setSelection(selectionData);
 
+    const id = crypto.randomUUID();
+    const now = new Date().toISOString();
+    const annotation: HighlightAnnotation = {
+      id,
+      type: "highlight",
+      docId: docIdValue,
+      page: selectionData.page,
+      quadPoints: selectionData.quadPoints,
+      rects: selectionData.rects,
+      color: "#fff59d",
+      quotedText: selectionData.text,
+      createdAt: now,
+      updatedAt: now,
+    };
+    addAnnotation(annotation);
+    setActiveHighlightId(id);
+
     const nativeSelection = window.getSelection();
     if (nativeSelection && nativeSelection.rangeCount > 0) {
       const range = nativeSelection.getRangeAt(0);
       const rect = range.getBoundingClientRect();
       setToolbarPosition({ x: rect.left + rect.width / 2, y: rect.top });
     }
-  }, []);
+  }, [docIdValue, addAnnotation]);
+
+  const handleUpdateHighlightColor = useCallback((color: Color) => {
+    if (activeHighlightId) {
+      updateAnnotation(activeHighlightId, { color });
+    }
+  }, [activeHighlightId, updateAnnotation]);
 
   const handleCreateHighlight = useCallback((color: Color, createNoteWithHighlight: boolean) => {
-    if (!selection) return;
+    if (!activeHighlightId || !selection) return;
 
-    const noteId = createNoteWithHighlight ? crypto.randomUUID() : undefined;
-    const now = new Date().toISOString();
+    updateAnnotation(activeHighlightId, { color });
 
-    const annotation: HighlightAnnotation = {
-      id: crypto.randomUUID(),
-      type: "highlight",
-      docId: docIdValue,
-      page: selection.page,
-      quadPoints: selection.quadPoints,
-      rects: selection.rects,
-      color,
-      quotedText: selection.text,
-      noteId,
-      createdAt: now,
-      updatedAt: now,
-    };
+    if (createNoteWithHighlight) {
+      const noteId = crypto.randomUUID();
+      updateAnnotation(activeHighlightId, { noteId });
 
-    addAnnotation(annotation);
-
-    if (createNoteWithHighlight && noteId) {
       const anchor = { docId: docIdValue, page: selection.page, rect: selection.rects[0] as Rect | undefined };
       const note = createNote(noteId, {
         title: selection.text.slice(0, 50) + (selection.text.length > 50 ? "..." : ""),
@@ -136,13 +150,18 @@ export function PdfPageView(
     window.getSelection()?.removeAllRanges();
     setSelection(null);
     setToolbarPosition(null);
-  }, [selection, addAnnotation, addNote, docIdValue]);
+    setActiveHighlightId(null);
+  }, [activeHighlightId, selection, updateAnnotation, addNote, docIdValue]);
 
   const handleCancelHighlight = useCallback(() => {
+    if (activeHighlightId) {
+      deleteAnnotation(activeHighlightId);
+    }
     window.getSelection()?.removeAllRanges();
     setSelection(null);
     setToolbarPosition(null);
-  }, []);
+    setActiveHighlightId(null);
+  }, [activeHighlightId, deleteAnnotation]);
 
   const handleAreaNoteComplete = useCallback((data: { rect: Rect; page: number }) => {
     const noteId = crypto.randomUUID();
@@ -164,11 +183,67 @@ export function PdfPageView(
     const anchor = { docId: docIdValue, page: data.page, rect: data.rect };
     const note = createNote(noteId, { title: "Area Note", body: "", anchors: [anchor] });
     addNote(note);
-  }, [addAnnotation, addNote, docIdValue]);
+    selectAnnotation(annotation.id);
+  }, [addAnnotation, addNote, docIdValue, selectAnnotation]);
 
   const handleAnnotationMove = useCallback((annotationId: string, newRect: Rect) => {
     updateAnnotation(annotationId, { rect: newRect });
   }, [updateAnnotation]);
+
+  const handleContainerClick = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    if (currentTool !== "select") return;
+
+    const selection = window.getSelection();
+    if (selection && !selection.isCollapsed) {
+      return;
+    }
+
+    if (!viewport) return;
+
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+
+    for (const annotation of annotations) {
+      if (isHighlightAnnotation(annotation)) {
+        if (annotation.quadPoints?.length) {
+          for (const quad of annotation.quadPoints) {
+            const [q1, , q3] = quad;
+            const [p1x, p1y] = viewport.convertToViewportPoint(q1.x, q1.y);
+            const [p3x, p3y] = viewport.convertToViewportPoint(q3.x, q3.y);
+
+            const minX = Math.min(p1x, p3x);
+            const maxX = Math.max(p1x, p3x);
+            const minY = Math.min(p1y, p3y);
+            const maxY = Math.max(p1y, p3y);
+
+            if (x >= minX && x <= maxX && y >= minY && y <= maxY) {
+              selectAnnotation(annotation.id);
+              e.stopPropagation();
+              return;
+            }
+          }
+        } else if (annotation.rects?.length) {
+          for (const r of annotation.rects) {
+            const [rx1, ry1] = viewport.convertToViewportPoint(r.x1, r.y1);
+            const [rx2, ry2] = viewport.convertToViewportPoint(r.x2, r.y2);
+            const minX = Math.min(rx1, rx2);
+            const maxX = Math.max(rx1, rx2);
+            const minY = Math.min(ry1, ry2);
+            const maxY = Math.max(ry1, ry2);
+
+            if (x >= minX && x <= maxX && y >= minY && y <= maxY) {
+              selectAnnotation(annotation.id);
+              e.stopPropagation();
+              return;
+            }
+          }
+        }
+      }
+    }
+
+    onPageClick?.();
+  }, [annotations, viewport, selectAnnotation, onPageClick, currentTool]);
 
   if (error) {
     return (
@@ -199,7 +274,7 @@ export function PdfPageView(
           background: "white",
         }}
         data-page-number={pageNumber}
-        onClick={onPageClick}>
+        onClick={handleContainerClick}>
         <CanvasLayer page={page} viewport={viewport} />
         <TextLayer page={page} viewport={viewport} />
         <AnnotationLayer page={page} viewport={viewport} />
@@ -207,13 +282,18 @@ export function PdfPageView(
           viewport={viewport}
           pageNumber={pageNumber}
           annotations={annotations}
+          notes={notesMap}
           selectedAnnotationId={selectedAnnotationId}
           hoveredAnnotationId={hoveredAnnotationId}
           onAnnotationHover={hoverAnnotation}
           onAnnotationClick={selectAnnotation}
           onAnnotationMove={handleAnnotationMove} />
         {currentTool === "select" && (
-          <SelectionLayer viewport={viewport} pageNumber={pageNumber} onSelectionComplete={handleSelectionComplete} />
+          <SelectionLayer
+            viewport={viewport}
+            pageNumber={pageNumber}
+            currentTool={currentTool}
+            onSelectionComplete={handleSelectionComplete} />
         )}
         {currentTool === "area-note" && (
           <AreaNoteTool
@@ -228,6 +308,7 @@ export function PdfPageView(
         <HighlightToolbar
           selectedText={selection.text}
           onCreateHighlight={handleCreateHighlight}
+          onColorChange={handleUpdateHighlightColor}
           onCancel={handleCancelHighlight}
           position={toolbarPosition} />
       )}

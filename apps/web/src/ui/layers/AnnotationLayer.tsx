@@ -20,9 +20,9 @@ export function AnnotationLayer({ page, viewport }: { page: PDFPageProxy; viewpo
             console.log("Link clicked:", url);
             window.open(url, "_blank", "noopener,noreferrer");
           },
+          // TODO: Implement internal navigation when we have page navigation
           onDestinationClick: (dest) => {
             console.log("Destination clicked:", dest);
-            // TODO: Implement internal navigation when we have page navigation
           },
         });
         if (cancelled && cleanup) {
@@ -43,5 +43,5 @@ export function AnnotationLayer({ page, viewport }: { page: PDFPageProxy; viewpo
     };
   }, [page, viewport]);
 
-  return <div ref={ref} className="annotation-layer" />;
+  return <div ref={ref} className="annotation-layer" style={{ pointerEvents: "none" }} />;
 }

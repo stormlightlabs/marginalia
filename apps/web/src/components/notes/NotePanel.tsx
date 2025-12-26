@@ -1,6 +1,6 @@
 import type { Annotation, DocId, Note, NoteId } from "marginalia-core";
 import { createNote, isAreaNoteAnnotation, isHighlightAnnotation } from "marginalia-core";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useAppStore, useAppStoreActions } from "../../hooks/store";
 import { NoteEditor } from "./NoteEditor";
 
@@ -11,25 +11,29 @@ type NotePanelProps = {
   onNavigateToAnnotation?: (annotationId: string) => void;
 };
 
-type ViewState = { type: "list" } | { type: "create"; annotationId?: string } | { type: "edit"; noteId: NoteId };
-
 export function NotePanel({ docId, annotations, onClose, onNavigateToAnnotation }: NotePanelProps) {
   const notes = useAppStore((state) => state.notes.notes);
+  const selectedAnnotationId = useAppStore((state) => state.viewer.selectedAnnotationId);
   const { addNote, updateNote, deleteNote } = useAppStoreActions();
-  const [viewState, setViewState] = useState<ViewState>({ type: "list" });
+  const [pinnedNoteId, setPinnedNoteId] = useState<NoteId | null>(null);
 
   const docNotes = useMemo(() => {
-    const filtered: Note[] = [];
-    for (const note of notes.values()) {
-      if (note.frontmatter.anchors.some((anchor) => anchor.docId === docId)) {
-        filtered.push(note);
-      }
-    }
+    const notesByAnchor = Array.from(notes.values()).filter((note) =>
+      note.frontmatter.anchors.some((anchor) => anchor.docId === docId)
+    );
 
-    return filtered.sort((a, b) =>
+    const notesByAnnotation = annotations.filter((ann) => "noteId" in ann && ann.noteId).map((ann) =>
+      notes.get((ann as Extract<Annotation, { noteId?: string }>).noteId!)
+    ).filter((n): n is Note => !!n);
+
+    const combined = new Map<string, Note>();
+    notesByAnchor.forEach((n) => combined.set(n.frontmatter.id, n));
+    notesByAnnotation.forEach((n) => combined.set(n.frontmatter.id, n));
+
+    return Array.from(combined.values()).toSorted((a, b) =>
       new Date(b.frontmatter.updated_at).getTime() - new Date(a.frontmatter.updated_at).getTime()
     );
-  }, [notes, docId]);
+  }, [notes, docId, annotations]);
 
   const annotationsWithNotes = useMemo(() => {
     return annotations.filter((ann) => {
@@ -43,7 +47,24 @@ export function NotePanel({ docId, annotations, onClose, onNavigateToAnnotation 
     });
   }, [annotations]);
 
-  const handleCreateNote = (annotationId?: string) => {
+  const autoNoteId = useMemo<NoteId | null>(() => {
+    if (!selectedAnnotationId) return null;
+
+    const ann = annotations.find((a) => a.id === selectedAnnotationId);
+    if (!ann) return null;
+
+    if (!("noteId" in ann)) return null;
+    const noteId = (ann as Extract<Annotation, { noteId?: string }>).noteId;
+    if (!noteId) return null;
+
+    return notes.has(noteId) ? noteId : null;
+  }, [selectedAnnotationId, annotations, notes]);
+
+  const safePinnedNoteId = pinnedNoteId && notes.has(pinnedNoteId) ? pinnedNoteId : null;
+  const activeNoteId = safePinnedNoteId ?? autoNoteId;
+  const activeNote = activeNoteId ? notes.get(activeNoteId) : undefined;
+
+  const handleCreateNote = useCallback((annotationId?: string) => {
     let annotation: Annotation | undefined;
     if (annotationId) {
       annotation = annotations.find((ann) => ann.id === annotationId);
@@ -61,44 +82,37 @@ export function NotePanel({ docId, annotations, onClose, onNavigateToAnnotation 
     });
 
     addNote(newNote);
-    setViewState({ type: "edit", noteId });
-  };
+    setPinnedNoteId(noteId);
+  }, [addNote, annotations, docId]);
 
-  const handleSaveNote = (noteId: NoteId, updates: { title?: string; body: string }) => {
+  const handleSaveNote = useCallback((noteId: NoteId, updates: { title?: string; body: string }) => {
     const note = notes.get(noteId);
     if (!note) return;
 
     updateNote(noteId, { body: updates.body, frontmatter: { ...note.frontmatter, title: updates.title } });
-    setViewState({ type: "list" });
-  };
+  }, [notes, updateNote]);
 
-  const handleDeleteNote = (noteId: NoteId) => {
+  const handleDeleteNote = useCallback((noteId: NoteId) => {
     if (window.confirm("Are you sure you want to delete this note?")) {
       deleteNote(noteId);
+      setPinnedNoteId((cur) => (cur === noteId ? null : cur));
     }
-  };
+  }, [deleteNote]);
 
-  if (viewState.type === "create" || viewState.type === "edit") {
-    const note = viewState.type === "edit"
-      ? notes.get(viewState.noteId)
-      : createNote(crypto.randomUUID(), { anchors: [{ docId }] });
-
-    if (!note) {
-      setViewState({ type: "list" });
-      return null;
-    }
-
+  if (activeNote) {
     return (
       <NoteEditor
-        note={note}
-        onSave={(updates) => handleSaveNote(note.frontmatter.id, updates)}
-        onCancel={() => setViewState({ type: "list" })} />
+        note={activeNote}
+        onSave={(updates) => {
+          handleSaveNote(activeNote.frontmatter.id, updates);
+          setPinnedNoteId(null);
+        }}
+        onCancel={() => setPinnedNoteId(null)} />
     );
   }
 
   return (
     <div className="flex flex-col h-full bg-surface-1 border-r border-border" style={{ width: 320 }}>
-      {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 border-b border-border">
         <div>
           <h2 className="text-sm font-semibold text-text-1">Notes</h2>
@@ -122,7 +136,6 @@ export function NotePanel({ docId, annotations, onClose, onNavigateToAnnotation 
         </div>
       </div>
 
-      {/* Notes list */}
       <div className="flex-1 overflow-y-auto">
         {docNotes.length === 0
           ? (
@@ -144,7 +157,7 @@ export function NotePanel({ docId, annotations, onClose, onNavigateToAnnotation 
                   key={note.frontmatter.id}
                   note={note}
                   annotations={annotationsWithNotes}
-                  onClick={() => setViewState({ type: "edit", noteId: note.frontmatter.id })}
+                  onClick={() => setPinnedNoteId(note.frontmatter.id)}
                   onDelete={() => handleDeleteNote(note.frontmatter.id)}
                   onNavigateToAnnotation={onNavigateToAnnotation} />
               ))}

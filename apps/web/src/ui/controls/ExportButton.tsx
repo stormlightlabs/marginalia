@@ -35,14 +35,14 @@ export function ExportButton({ annotations, notes, docId, documentTitle }: Expor
       <button
         onClick={() => setIsOpen(!isOpen)}
         disabled={!hasData}
-        className={`flex items-center gap-2 px-3 py-1.5 text-sm border border-border rounded transition-colors ${
+        className={`h-9 flex items-center gap-2 px-3 text-sm border border-border rounded transition-colors ${
           hasData
             ? "bg-surface-1 text-text-1 hover:bg-surface-2"
             : "bg-surface-1 text-text-3 cursor-not-allowed opacity-50"
         }`}
         title={hasData ? "Export annotations and notes" : "No annotations to export"}>
         <i className="i-bi-download w-4 h-4" />
-        <span className="hidden lg:inline">Export</span>
+        <span className="hidden lg:inline whitespace-nowrap">Export</span>
         {!isExporting && <i className="i-bi-chevron-down w-4 h-4" />}
         {isExporting && <i className="i-bi-arrow-clockwise w-4 h-4 animate-spin" />}
       </button>

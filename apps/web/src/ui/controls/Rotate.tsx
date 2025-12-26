@@ -14,18 +14,18 @@ export function RotateButton({ rotation, onRotationChange }: RotateButtonProps) 
   }, [rotation, onRotationChange]);
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-1.5">
       <button
         onClick={handleRotateCounterClockwise}
-        className="flex items-center px-3 py-1.5 bg-surface-1 text-text-1 border border-border rounded hover:bg-surface-2 transition-colors"
+        className="h-9 w-9 flex items-center justify-center bg-surface-1 text-text-1 border border-border rounded hover:bg-surface-2 transition-colors"
         aria-label="Rotate counterclockwise"
         title="Rotate counterclockwise">
         <i className="i-bi-arrow-counterclockwise w-4 h-4" />
       </button>
-      <span className="text-sm text-text-2 font-medium min-w-12 text-center">{rotation}°</span>
+      <span className="text-xs text-text-2 font-medium min-w-10 text-center">{rotation}°</span>
       <button
         onClick={handleRotateClockwise}
-        className="flex items-center px-3 py-1.5 bg-surface-1 text-text-1 border border-border rounded hover:bg-surface-2 transition-colors"
+        className="h-9 w-9 flex items-center justify-center bg-surface-1 text-text-1 border border-border rounded hover:bg-surface-2 transition-colors"
         aria-label="Rotate clockwise"
         title="Rotate clockwise">
         <i className="i-bi-arrow-clockwise w-4 h-4" />
