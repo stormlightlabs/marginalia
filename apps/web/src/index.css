@@ -89,28 +89,35 @@
     position: absolute;
     inset: 0;
     overflow: hidden;
-    opacity: 1;
+    opacity: 0.25;
     line-height: 1;
     white-space: pre;
     cursor: text;
     transform-origin: 0 0;
 }
 
-.text-layer div {
-    position: absolute;
+.text-layer :is(span, br) {
     color: transparent;
+    position: absolute;
     white-space: pre;
     cursor: text;
     transform-origin: 0% 0%;
 }
 
-.text-layer div::selection {
-    background: color-mix(in srgb, var(--color-primary) 30%, transparent);
-    color: transparent;
+.text-layer span.markedContent {
+    top: 0;
+    left: 0;
 }
 
 .text-layer .highlight {
-    background-color: color-mix(in srgb, var(--color-warning) 40%, transparent);
+    margin: -1px;
+    padding: 1px;
+    background-color: rgb(180 0 170);
+    border-radius: 4px;
+}
+
+.text-layer ::selection {
+    background: color-mix(in srgb, var(--color-primary) 30%, transparent);
 }
 
 .annotation-layer {

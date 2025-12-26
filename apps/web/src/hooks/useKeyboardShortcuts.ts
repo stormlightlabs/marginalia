@@ -14,15 +14,11 @@ import { useEffect } from "react";
 import type { AnnotationTool } from "../features/annotator/AnnotationToolSelector";
 import { useAppStore, useAppStoreActions } from "./store";
 
-interface UseKeyboardShortcutsOptions {
-  onToolChange?: (tool: AnnotationTool) => void;
-  onCancelOperation?: () => void;
-  enabled?: boolean;
-}
+export type ToolChangeFn = (tool: AnnotationTool) => void;
 
-export function useKeyboardShortcuts(
-  { onToolChange, onCancelOperation, enabled = true }: UseKeyboardShortcutsOptions = {},
-) {
+type KeyboardShortcutOpts = { onToolChange?: ToolChangeFn; onCancelOperation?: () => void; enabled?: boolean };
+
+export function useKeyboardShortcuts({ onToolChange, onCancelOperation, enabled = true }: KeyboardShortcutOpts = {}) {
   const { deleteAnnotation, selectAnnotation } = useAppStoreActions();
   const selectedAnnotationId = useAppStore((state) => state.viewer.selectedAnnotationId);
 
@@ -32,7 +28,13 @@ export function useKeyboardShortcuts(
     const handleKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
 
-      if (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable) {
+      // Ignore shortcuts when typing in input fields, textareas, or contentEditable elements
+      if (
+        target.tagName === "INPUT"
+        || target.tagName === "TEXTAREA"
+        || target.isContentEditable
+        || (target.getAttribute && target.getAttribute("contenteditable") === "true")
+      ) {
         return;
       }
 

@@ -1,34 +1,21 @@
 import type { QuadPoints, Rect } from "marginalia-core";
 import type { PageViewport } from "pdfjs-dist/types/src/display/display_utils";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef } from "react";
 
-interface TextSelection {
-  text: string;
-  quadPoints: QuadPoints[];
-  rects: Rect[];
-  page: number;
-}
+type TextSelection = { text: string; quadPoints: QuadPoints[]; rects: Rect[]; page: number };
 
-interface SelectionLayerProps {
+type SelectionLayerProps = {
   viewport: PageViewport;
   pageNumber: number;
   onSelectionComplete?: (selection: TextSelection) => void;
-}
+};
 
-/**
- * SelectionLayer - Captures text selection and converts to PDF coordinates
- *
- * This layer sits on top of the text layer and captures user text selections,
- * converting them from viewport coordinates to PDF page coordinates for storage.
- */
 export function SelectionLayer({ viewport, pageNumber, onSelectionComplete }: SelectionLayerProps) {
   const ref = useRef<HTMLDivElement | null>(null);
-  const [isSelecting, setIsSelecting] = useState(false);
 
   const handleSelectionChange = useCallback(() => {
     const selection = window.getSelection();
     if (!selection || selection.isCollapsed || !ref.current) {
-      setIsSelecting(false);
       return;
     }
 
@@ -40,11 +27,8 @@ export function SelectionLayer({ viewport, pageNumber, onSelectionComplete }: Se
       return;
     }
 
-    setIsSelecting(true);
-
     const text = selection.toString().trim();
     if (!text) {
-      setIsSelecting(false);
       return;
     }
 
@@ -100,10 +84,8 @@ export function SelectionLayer({ viewport, pageNumber, onSelectionComplete }: Se
     };
   }, [handleSelectionChange]);
 
-  return (
-    <div
-      ref={ref}
-      className="selection-layer"
-      style={{ position: "absolute", inset: 0, pointerEvents: isSelecting ? "none" : "auto" }} />
-  );
+  return <div
+    ref={ref}
+    className="selection-layer"
+    style={{ position: "absolute", inset: 0, pointerEvents: "none" }} />;
 }

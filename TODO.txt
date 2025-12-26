@@ -38,71 +38,31 @@ Milestone D: PDF Annotations MVP - Highlight + Area Notes + Export         *M-D*
 
 Goal: Baseline reader/annotator with Markdown-linked notes.
 
-Packages:
-
-- apps/web/src/features/annotator/*
-- packages/core/domain.ts
-- packages/core/geometry/*
-- packages/core/markdown.ts
-
 Tests:
-
-- [ ] Visual regression: highlights align after zoom/rotate
-      (Manual testing confirms correctness; automated tests TODO)
-- [ ] Persistence: reload produces byte-identical note frontmatter ordering
-      (serializeNote is deterministic; roundtrip tests TODO)
-
-Limitations & Next Steps:
-
-CRITICAL - No Persistence:
-  Annotations/notes stored in memory only (Zustand). Lost on page reload.
-  → Must implement before production use (see Milestone F partial below)
-
-Missing Features:
-  - [ ] Edit annotation (color, bounds)
-  - [ ] Delete annotation from UI (state management supports it)
-  - [ ] Keyboard shortcuts (S/A for tool switching, Esc to cancel)
-  - [ ] Annotation selection/active state
-  - [ ] Multi-annotation operations (select all on page, bulk delete)
+[ ] Persistence: reload produces byte-identical note frontmatter ordering
+    (serializeNote is deterministic; roundtrip tests TODO)
 
 --------------------------------------------------------------------------------
 
 Persistence:
-[ ] Save annotations to IndexedDB on create/update/delete
 [ ] Save notes to OPFS/IndexedDB (using packages/adapters/storage)
-[ ] Load annotations + notes on document open
-[ ] Auto-save debouncing (save 500ms after last change)
 [ ] Migration strategy for future schema changes
-[ ] Error handling for storage quota exceeded
 
 Tests:
-  - Storage contract tests (save/load roundtrip)
-  - Concurrent modification handling
-  - Storage quota error handling
+[ ] Concurrent modification handling
 
 Annotation Management UI:
-[ ] Edit annotation color (click annotation -> color picker)
-[ ] Delete annotation (trash icon in sidebar, or keyboard shortcut)
-[ ] Annotation hover state (highlight on hover)
-[ ] Annotation selection (click to select, show bounds outline)
+[x] Edit annotation color (click annotation -> color picker)
+[x] Delete annotation (trash icon in sidebar, or keyboard shortcut)
+[x] Annotation hover state (highlight on hover)
+[x] Annotation selection (click to select, show bounds outline)
 [ ] Context menu for annotations (right-click -> edit/delete/copy)
-
-Tests:
-  - [ ] Edit operations update state correctly
-  - [ ] Delete removes from all indices
-  - [ ] Selection state visual feedback
+[ ] Move annotations
+[ ] Multi-annotation operations (select all on page, bulk delete)
 
 Keyboard Shortcuts:
-[ ] S - Switch to Select tool
-[ ] A - Switch to Area Note tool
-[ ] Escape - Cancel current operation (drawing, selection)
-[ ] Delete/Backspace - Delete selected annotation
-[ ] Cmd/Ctrl+Z - Undo (already supported in state, needs UI binding)
-[ ] Cmd/Ctrl+Shift+Z - Redo
-
-Tests:
-  - Keyboard shortcuts work in all tool modes
-  - Focus management (don't trigger when typing in note editor)
+[ ] Cmd/Ctrl+Z - Undo (Requires history stack)
+[ ] Cmd/Ctrl+Shift+Z - Redo (Requires history stack)
 
 Visual Regression Tests:
 [ ] Set up Playwright for E2E testing
@@ -111,12 +71,6 @@ Visual Regression Tests:
 [ ] Test: Highlight alignment at 0°, 90°, 180°, 270° rotation
 [ ] Test: Area note alignment at various zoom/rotation combinations
 [ ] Test: Annotations persist across page navigation
-[ ] Visual snapshot comparisons (Percy, Chromatic, or Playwright screenshots)
-
-Tests:
-  - Regression suite runs in CI
-  - Pixel-perfect comparison with tolerance threshold
-  - Test coverage for all annotation types
 
 Note Editor Integration:
 [ ] Inline note editor (sidebar panel or modal)

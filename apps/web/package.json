@@ -3,6 +3,11 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "license": "MPL-2.0",
+  "author": { "name": "Owais J." },
+  "homepage": "https://github.com/stormlightlabs/marginalia#readme",
+  "repository": { "type": "git", "url": "git+https://github.com/stormlightlabs/marginalia.git" },
+  "bugs": { "url": "https://github.com/stormlightlabs/marginalia/issues" },
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
