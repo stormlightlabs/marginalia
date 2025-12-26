@@ -12,8 +12,12 @@ export function CanvasLayer({ page, viewport }: { page: PDFPageProxy; viewport: 
     const ctx = canvas.getContext("2d", { alpha: false });
     if (!ctx) return;
 
-    canvas.width = Math.ceil(viewport.width);
-    canvas.height = Math.ceil(viewport.height);
+    const dpr = window.devicePixelRatio || 1;
+
+    canvas.width = Math.ceil(viewport.width * dpr);
+    canvas.height = Math.ceil(viewport.height * dpr);
+
+    ctx.scale(dpr, dpr);
 
     const renderTask = page.render({ canvasContext: ctx, viewport, canvas });
 
@@ -22,5 +26,14 @@ export function CanvasLayer({ page, viewport }: { page: PDFPageProxy; viewport: 
     };
   }, [page, viewport]);
 
-  return <canvas ref={canvasRef} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />;
+  return (
+    <canvas
+      ref={canvasRef}
+      style={{
+        position: "absolute",
+        inset: 0,
+        width: `${Math.ceil(viewport.width)}px`,
+        height: `${Math.ceil(viewport.height)}px`,
+      }} />
+  );
 }

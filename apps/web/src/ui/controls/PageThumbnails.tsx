@@ -88,26 +88,26 @@ export function PageThumbnails(
             ref={isCurrent ? currentPageRef : null}
             onClick={() => onPageChange(pageNum)}
             className={`
-              flex flex-col items-center gap-1 p-2 rounded border-2 transition-all
+              flex flex-col items-center p-2 rounded border-2 transition-all
               ${isCurrent ? "border-blue-500 bg-blue-50" : "border-border bg-bg hover:border-blue-300"}
             `}
-            style={{ minHeight: 120 }}>
-            <div className="text-xs font-medium text-fg">Page {pageNum}</div>
+            style={{ height: 140 }}>
+            <div className="text-xs font-medium text-fg text-center mb-2">Page {pageNum}</div>
             {isVisible && (
-              <div className="flex items-center justify-center flex-1">
+              <div className="flex items-center justify-center flex-1 w-full">
                 {thumb?.loading && <LoadingSpinner size="md" variant="dots" />}
                 {thumb?.error && <div className="text-xs text-red-600">Error</div>}
                 {thumb?.canvas && (
                   <img
                     src={thumb.canvas.toDataURL()}
                     alt={`Page ${pageNum} thumbnail`}
-                    className="max-w-full h-auto shadow-sm" />
+                    className="max-w-full max-h-full h-auto object-contain shadow-sm" />
                 )}
                 {!thumb && <div className="text-xs text-fg opacity-50">...</div>}
               </div>
             )}
             {!isVisible && (
-              <div className="flex items-center justify-center flex-1">
+              <div className="flex items-center justify-center flex-1 w-full">
                 <div className="text-xs text-fg opacity-30">•</div>
               </div>
             )}

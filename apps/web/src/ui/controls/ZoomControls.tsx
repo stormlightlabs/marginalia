@@ -37,6 +37,9 @@ export function ZoomControls({ scale, onScaleChange, minScale = 0.1, maxScale = 
     onScaleChange(Number(newScale.toFixed(2)));
   }, [scale, minScale, onScaleChange]);
 
+  const isPresetScale = ZOOM_LEVELS.includes(scale);
+  const displayOptions = isPresetScale ? ZOOM_LEVELS : [...ZOOM_LEVELS, scale].sort((a, b) => a - b);
+
   return (
     <div className="flex items-center gap-1.5">
       <button
@@ -53,7 +56,7 @@ export function ZoomControls({ scale, onScaleChange, minScale = 0.1, maxScale = 
           onChange={handleSelectChange}
           className="h-9 min-w-24 px-2 bg-surface-1 text-text-1 border border-border rounded text-sm font-medium focus:ring-2 focus:ring-primary/50 focus:border-primary transition-colors appearance-none"
           aria-label="Zoom level">
-          {ZOOM_LEVELS.map((level) => <option key={level} value={level}>{Math.round(level * 100)}%</option>)}
+          {displayOptions.map((level) => <option key={level} value={level}>{Math.round(level * 100)}%</option>)}
           <option value="fit-width">Fit Width</option>
           <option value="fit-page">Fit Page</option>
         </select>
